@@ -1,0 +1,27 @@
+event,date,n_counties,peak_frac,deep_days,n_pre_tif,n_post_tif,n_snr_pix,verdict,reason
+Atmos_Seattle,2022-11-04,2,0.0,0.0,50,37,2184,FAIL,"no ROI county reached 20% peak (EAGLE-I absent or shallow); depth (peak=0.00, deep=0)"
+Derecho_Chicago,2020-08-10,2,0.213,1.0,40,51,2451,FAIL,"depth (peak=0.21, deep=1)"
+Dorian_Freeport,2019-09-03,0,0.0,0.0,22,60,0,FAIL,"no ROI county reached 20% peak (EAGLE-I absent or shallow); depth (peak=0.00, deep=0); pre-nights (22, inherited window); SNR pix (0)"
+Earthquake_Hatay,2023-02-06,0,0.0,0.0,14,8,1565,FAIL,"no ROI county reached 20% peak (EAGLE-I absent or shallow); depth (peak=0.00, deep=0); pre-nights (14, inherited window)"
+Earthquake_SanJuan,2020-01-07,77,0.0,0.0,0,0,1369,FAIL,"no ROI county reached 20% peak (EAGLE-I absent or shallow); depth (peak=0.00, deep=0); pre-nights (0, inherited window)"
+Florence_MyrtleBeach,2018-09-15,2,0.326,4.0,44,43,1503,PASS,
+Florence_Wilmington,2018-09-14,3,1.402,11.0,44,44,1427,PASS,
+Ian_CharlotteHarbor,2022-09-28,1,1.485,11.0,20,59,776,PASS*,"pre-nights (20, inherited window)"
+Ian_FortMyers,2022-09-28,1,1.466,21.0,23,61,2909,PASS*,"pre-nights (23, inherited window)"
+IceStorm_OKC,2020-10-27,5,0.878,8.0,42,59,3680,PASS,
+Ida_NewOrleans,2021-08-29,4,1.538,10.0,10,35,2387,PASS*,"pre-nights (10, inherited window)"
+Irma_Miami,2017-09-10,1,1.866,4.0,9,27,2260,PASS*,"pre-nights (9, inherited window)"
+Irma_Savannah,2017-09-11,4,0.648,6.0,41,53,1623,PASS,
+Isaias_Newark,2020-08-04,10,0.706,7.0,34,44,3986,PASS,
+Isaias_Westchester,2020-08-04,7,0.584,7.0,34,41,1973,PASS,
+Laura_LakeCharles,2020-08-27,1,1.341,39.0,17,63,1621,PASS*,"pre-nights (17, inherited window)"
+Maria_SanJuan,2017-09-20,10,0.0,0.0,28,37,1393,FAIL,"no ROI county reached 20% peak (EAGLE-I absent or shallow); depth (peak=0.00, deep=0)"
+Matthew_Fayetteville,2016-10-08,4,1.019,10.0,37,43,2032,PASS,
+Matthew_Jacksonville,2016-10-07,3,1.179,1.0,36,44,3454,FAIL,"depth (peak=1.18, deep=1)"
+Michael_PanamaCity,2018-10-10,0,,,0,0,1259,FAIL,no bbox/TIF data
+Noreaster_Boston,2021-10-27,5,1.765,2.0,42,41,2943,FAIL,"depth (peak=1.77, deep=2)"
+Severe_Detroit,2019-07-20,3,0.228,4.0,35,59,3370,PASS,
+Severe_Nashville,2023-07-18,5,0.0,0.0,45,22,3413,FAIL,"no ROI county reached 20% peak (EAGLE-I absent or shallow); depth (peak=0.00, deep=0)"
+Uri_Houston,2021-02-15,2,0.635,3.0,45,52,4609,PASS,
+Zeta_Atlanta,2020-10-29,6,0.491,5.0,44,44,4420,PASS,
+Zeta_Birmingham,2020-10-29,2,0.707,5.0,44,45,3296,PASS,

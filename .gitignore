@@ -1,0 +1,14 @@
+# heavy raw data — reproducible from public sources, see frozen_config.json provenance
+data/raw/
+data/ntls/
+*.tif
+*.tif.aux.xml
+*.zip
+*.bin
+
+# local artifacts
+.DS_Store
+__pycache__/
+*.pyc
+.venv*/
+notebook/

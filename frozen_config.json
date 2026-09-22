@@ -1,0 +1,94 @@
+{
+  "study": "Outage-Persistent Illumination Layer (floor study)",
+  "frozen_at": "2026-09-22",
+  "note": "All thresholds below were fixed before anchor (permit) data was touched. Analysis order discipline: E1-E4 (windows/baseline/F/placebo) completed before any anchor use in E5.",
+
+  "event_selection": {
+    "treatment_rule": {
+      "peak_county_day_outage_fraction_min": 0.20,
+      "deep_day_ratio_of_peak": 0.80,
+      "deep_days_min": 3,
+      "window_days": 45,
+      "denominator": "ACS 2022 county households (B11001_001E); customers vs households mismatch documented"
+    },
+    "observation_rule_tbd_after_own_export": {
+      "pre_nights_min": 25,
+      "snr_pixels_min": 300,
+      "comment": "R3/R4 provisionally judged on inherited repo downloads; final call on own 60-night exports"
+    },
+    "exclusions": {
+      "snow_albedo_sensitivity_only": ["IceStorm_OKC", "Uri_Houston"],
+      "no_eaglei_treatment": ["Earthquake_Hatay", "Dorian_Freeport", "Maria_SanJuan", "Earthquake_SanJuan"],
+      "note_pr_eaglei": "EAGLE-I has no Puerto Rico rows before 2022 (verified in official raw files 2017/2020). San Juan replication pair replaced by Fiona 2022 + April 2025 island blackout.",
+      "failed_treatment_rule": {
+        "Derecho_Chicago": "peak 0.21, 1 deep day (fast restoration)",
+        "Noreaster_Boston": "peak 1.76, 2 deep days (marginal)",
+        "Matthew_Jacksonville": "peak 1.18, 1 deep day (fast restoration)",
+        "Atmos_Seattle": "no ROI county reached 20% peak",
+        "Severe_Nashville": "no ROI county reached 20% peak",
+        "Beryl_Houston": "peak 1.30, 2 deep days (CenterPoint fast partial restore)"
+      }
+    },
+    "final_pool_20": [
+      "Florence_MyrtleBeach", "Florence_Wilmington", "IceStorm_OKC", "Irma_Savannah",
+      "Isaias_Newark", "Isaias_Westchester", "Matthew_Fayetteville", "Severe_Detroit",
+      "Uri_Houston", "Zeta_Atlanta", "Zeta_Birmingham", "Ian_CharlotteHarbor",
+      "Ian_FortMyers", "Ida_NewOrleans", "Irma_Miami", "Laura_LakeCharles",
+      "Fiona_SanJuan", "Blackout_SanJuan25", "Helene_Asheville", "Milton_Tampa"
+    ]
+  },
+
+  "gee_export_recipe": {
+    "collection": "NASA/VIIRS/002/VNP46A2",
+    "band": "Gap_Filled_DNB_BRDF_Corrected_NTL",
+    "scale_factor": 0.1,
+    "cloud_rule": "QF_Cloud_Mask bits 6-7/8/9; ROI cloud fraction < 0.30 (image-level)",
+    "windows": {"pre_days": 60, "post_days": 90},
+    "grid": {"scale_m": 500, "crs": "EPSG:4326"},
+    "drive_folder": "floor_study_ntl",
+    "verification_protocol": "spot-diff own exports vs repo TIFs (2-3 events x 4-6 nights); identical => repo TIFs = public data + fixed recipe; mismatch => own exports authoritative"
+  },
+
+  "measurement": {
+    "baseline": "median of cloud-screened pre nights",
+    "snr_gate_nW_cm2_sr": 0.5,
+    "F_definition": "median NTL over deep interruption nights / baseline median",
+    "deep_night_rule": "county-day outage fraction >= 0.80 x county peak (EAGLE-I)",
+    "pr_denominator_caveat": "PR peak fractions 2.7-7.5x households (LUMA account structure); used only for within-county relative pattern (deep-night definition), never cross-county comparison",
+    "placebo": "K=20 random pseudo-windows within pre window, length = deep-night count"
+  },
+
+  "phenomenon_detection": {
+    "z_threshold": 1.645,
+    "z_sensitivity": [1.28, 1.645, 2.33],
+    "threshold_source": "95th percentile of pooled placebo F distribution per event (calibrated on null, not on outcome)",
+    "typing_rules_frozen": {
+      "immediate": "onset_lag <= 2 nights AND |decay_slope| < 0.02/night",
+      "delayed": "onset_lag >= 3 nights",
+      "fuel_limited": "decay_slope < -0.02/night OR CV_deep > 0.3"
+    }
+  },
+
+  "attribution_model": {
+    "primary": "L2-penalized GLM logit",
+    "features_monotone_prior": {"z_F": "+", "immediate_onset": "+", "decay_slope": "-", "periodicity": "-", "log_baseline": "free"},
+    "robustness": "monotone-constrained boosted stumps (depth 1)",
+    "controls_matching": ["city", "baseline_brightness_decile", "NLCD_class", "imperviousness_or_building_density_quintile", "road_density_quintile"],
+    "test_statistic": "AUC + enrichment ratio; permutation null (1000x within matched strata)",
+    "loe_validation": "leave-one-event-out"
+  },
+
+  "data_provenance": {
+    "eaglei": "official figshare 24237376 raw 15-min files (2017/2020/2024/2025 downloaded); repo episode-level files for 2014-2023; PR absent pre-2022 in both",
+    "ntl": "own GEE exports (project btm-modeling, 80 tasks submitted 2026-09-22); repo TIFs used only for verification cross-check",
+    "county_boundaries": "Census TIGER 2020 tl_2020_us_county",
+    "households": "Census ACS 2022 B11001_001E (API key redacted; set CENSUS_API_KEY env var locally)",
+    "repo_dependency_policy": "no repo code executed; repo data artifacts used only as candidate pool and verification reference"
+  },
+
+  "out_of_scope": [
+    "MW/kWh conversion", "installed capacity claims", "residential-scale identification",
+    "international transfer", "black-box models", "pixel-level supervised labels for mapping",
+    "causal equity claims", "scenario expansion"
+  ]
+}
