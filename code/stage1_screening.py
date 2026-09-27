@@ -34,7 +34,9 @@ from datetime import timedelta
 
 HERE   = os.path.dirname(os.path.abspath(__file__))
 WS     = os.path.dirname(HERE)                                    # floor_study/
-REPO   = os.path.join(os.path.dirname(WS), 'practicum_night')
+# reference repo location is configurable; default = original zcode workspace copy
+REPO   = os.environ.get('PRACTICUM_NIGHT',
+                        '/Users/rogerbqw/.zcode/workspace/default/practicum_night')
 RAW    = os.path.join(WS, 'data', 'raw')
 OUTDIR = os.path.join(WS, 'data', 'result')
 os.makedirs(OUTDIR, exist_ok=True)
@@ -109,8 +111,11 @@ _YEAR_CACHE = {}
 
 def _load_year(y):
     if y not in _YEAR_CACHE:
-        f = os.path.join(REPO, 'project/data/raw/Outage_Dataset_R1',
-                         f'eaglei_outages_{y}_merged.csv')
+        # local self-contained copy first, reference repo as fallback
+        f = os.path.join(RAW, 'Outage_Dataset_R1', f'eaglei_outages_{y}_merged.csv')
+        if not os.path.exists(f):
+            f = os.path.join(REPO, 'project/data/raw/Outage_Dataset_R1',
+                             f'eaglei_outages_{y}_merged.csv')
         _YEAR_CACHE[y] = (pd.read_csv(f, dtype={'fips': str}, parse_dates=['start_time'])
                           if os.path.exists(f) else None)
     return _YEAR_CACHE[y]

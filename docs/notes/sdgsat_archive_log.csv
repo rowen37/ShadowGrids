@@ -1,0 +1,7 @@
+event,scene_id,date,side,window,sensor_res,cloud_pct,covers_roi,level,downloaded,note
+Fiona_SanJuan,,,,pre,10m/40m,,,L2,,PR pair 1
+Blackout_SanJuan25,,,,post,10m/40m,,,L2,,PR pair 2
+Ian_CharlotteHarbor,,,,pre,10m/40m,,,L2,,
+Ian_FortMyers,,,,pre,10m/40m,,,L2,,
+Milton_Tampa,,,,pre,10m/40m,,,L2,,
+Helene_Asheville,,,,pre,10m/40m,,,L2,,E3 FAIL, low priority

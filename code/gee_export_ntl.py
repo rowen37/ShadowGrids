@@ -23,7 +23,9 @@ import rasterio
 from rasterio.warp import transform_bounds
 
 WS   = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = os.path.join(os.path.dirname(WS), 'practicum_night')
+# reference repo location is configurable; default = original zcode workspace copy
+REPO = os.environ.get('PRACTICUM_NIGHT',
+                      '/Users/rogerbqw/.zcode/workspace/default/practicum_night')
 
 DRIVE_FOLDER = 'floor_study_ntl'
 CLOUD_MAX    = 0.30

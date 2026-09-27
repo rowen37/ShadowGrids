@@ -21,7 +21,9 @@ from shapely.geometry import box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WS   = os.path.dirname(HERE)
-REPO = os.path.join(os.path.dirname(WS), 'practicum_night')
+# reference repo location is configurable; default = original zcode workspace copy
+REPO = os.environ.get('PRACTICUM_NIGHT',
+                      '/Users/rogerbqw/.zcode/workspace/default/practicum_night')
 RAW  = os.path.join(WS, 'data', 'raw')
 OFF  = os.path.join(RAW, 'eaglei_official')
 OUT  = os.path.join(WS, 'data', 'result')
@@ -76,8 +78,11 @@ def official_daily(fips_set, d_lo, d_hi, year):
 
 def repo_episode_daily(fips_set, d_lo, d_hi, year):
     """Reuse repo episode-level file (PR covered from 2022)."""
-    f = os.path.join(REPO, 'project/data/raw/Outage_Dataset_R1',
-                     f'eaglei_outages_{year}_merged.csv')
+    # local self-contained copy first, reference repo as fallback
+    f = os.path.join(RAW, 'Outage_Dataset_R1', f'eaglei_outages_{year}_merged.csv')
+    if not os.path.exists(f):
+        f = os.path.join(REPO, 'project/data/raw/Outage_Dataset_R1',
+                         f'eaglei_outages_{year}_merged.csv')
     df = pd.read_csv(f, dtype={'fips': str}, parse_dates=['start_time'])
     df['fips'] = df['fips'].str.zfill(5)
     df = df[df['fips'].isin(fips_set)]

@@ -13,7 +13,8 @@ import rasterio
 from rasterio.warp import reproject, Resampling
 
 NTL_DIR = '/Users/rogerbqw/Downloads/penn_project/BTM-disaster-modeling/floor_study_ntl'
-REPO    = '/Users/rogerbqw/.zcode/workspace/default/practicum_night/project/data/processed'
+REPO    = os.environ.get('PRACTICUM_NIGHT_PROCESSED',
+                         '/Users/rogerbqw/.zcode/workspace/default/practicum_night/project/data/processed')
 
 EVENTS = [
     ('Zeta_Atlanta',        'Zeta_Atlanta'),
