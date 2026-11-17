@@ -1,6 +1,0 @@
-event,date,n_counties,best_county,peak_frac,deep_days,treatment,imagery,note
-Beryl_Houston,2024-07-08,7,Brazoria,1.295,2,FAIL,pending own export,denominator = ACS 2022 county households
-Blackout_SanJuan25,2025-04-06,78,Mayagüez,5.734,3,PASS,pending own export,denominator = ACS 2022 county households
-Fiona_SanJuan,2022-09-18,78,Mayagüez,7.47,13,PASS,pending own export,denominator = ACS 2022 county households
-Helene_Asheville,2024-09-26,3,Henderson,2.656,4,PASS,pending own export,denominator = ACS 2022 county households
-Milton_Tampa,2024-10-09,2,Pinellas,1.073,3,PASS,pending own export,denominator = ACS 2022 county households

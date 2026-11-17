@@ -1,25 +1,6 @@
-# heavy raw data — reproducible from public sources, see frozen_config.json provenance
-data/raw/
-data/ntls/
-*.tif
-*.tif.aux.xml
-*.zip
-*.bin
-
-# local artifacts
 .DS_Store
 __pycache__/
 *.pyc
 .venv*/
-notebook/
-
-# local-only documents & derived outputs (repo = code + essential md/config)
-*.docx
-docs/IEEE-conference-template-062824/
-docs/notes/figures/
-
-# heavy derived results & NTL manifests — stay local, regenerate via code/
-floor_study_ntl/
-data/result/e3/
-data/result/inla_input/
-*.npz
+.vscode/
+outputs_correlation/
