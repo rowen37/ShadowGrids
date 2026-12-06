@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>加州家庭备用发电机许可证 · 时间演化</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { font: 14px/1.45 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         display: flex; flex-direction: column; background: #f5f6f8; color: #1c2733; }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 10px 16px 8px;
+           background: #10263a; color: #fff; }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header .sub { font-size: 12px; opacity: .75; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #map { flex: 1; background: #dfe6ec; }
+  aside { width: 300px; padding: 12px 14px; background: #fff; border-left: 1px solid #d9dee5;
+          overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  #bigyear { font-size: 40px; font-weight: 700; color: #10263a; line-height: 1; }
+  .stats { display: flex; gap: 16px; }
+  .stats b { display: block; font-size: 20px; color: #e07b2a; }
+  .stats span { font-size: 12px; color: #5b6b7c; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button, select { font: inherit; padding: 5px 10px; border: 1px solid #c4ccd6;
+                    border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { background: #eef2f6; }
+  button.primary { background: #e07b2a; border-color: #e07b2a; color: #fff; min-width: 64px; }
+  label.mode { display: flex; gap: 4px; }
+  label.mode input { display: none; }
+  label.mode span { padding: 4px 9px; border: 1px solid #c4ccd6; border-radius: 6px;
+                    cursor: pointer; font-size: 13px; }
+  label.mode input:checked + span { background: #10263a; color: #fff; border-color: #10263a; }
+  #toplist { display: flex; flex-direction: column; gap: 3px; }
+  #toplist .pl { display: flex; align-items: center; gap: 6px; font-size: 12.5px;
+                 padding: 3px 4px; border-radius: 5px; cursor: pointer; }
+  #toplist .pl:hover { background: #eef2f6; }
+  #toplist .pl .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #toplist .pl .bar { height: 8px; border-radius: 4px; background: #9fb6cd; }
+  #toplist .pl .n { color: #5b6b7c; min-width: 34px; text-align: right; }
+  .legend { font-size: 12px; color: #3c4a59; display: flex; flex-direction: column; gap: 3px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .note { font-size: 11.5px; color: #7b8794; line-height: 1.5; }
+  footer { background: #fff; border-top: 1px solid #d9dee5; padding: 6px 14px 9px; }
+  #chart { width: 100%; height: 76px; display: block; cursor: pointer; }
+  #slider { width: 100%; margin-top: 2px; }
+  #slider::-webkit-slider-thumb { background: #e07b2a; }
+  .sec { font-size: 11px; color: #7b8794; text-transform: uppercase; letter-spacing: .06em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>加州家庭备用发电机许可证 · 时间演化</h1>
+  <span class="sub" id="subtitle"></span>
+</header>
+<main>
+  <div id="map"></div>
+  <aside>
+    <div>
+      <div id="bigyear">—</div>
+      <div class="stats">
+        <div><b id="st-cum">0</b><span>累计签发</span></div>
+        <div><b id="st-new">0</b><span>当年新增</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="prev">◀ 上一年</button>
+      <button id="play" class="primary">▶ 播放</button>
+      <button id="next">下一年 ▶</button>
+      <button id="reset">↺ 重置</button>
+      <select id="speed" title="播放速度">
+        <option value="1300">慢</option>
+        <option value="750" selected>中</option>
+        <option value="380">快</option>
+      </select>
+    </div>
+    <div class="row">
+      <span class="sec">显示</span>
+      <label class="mode"><input type="radio" name="mode" value="cum" checked><span>累计至今</span></label>
+      <label class="mode"><input type="radio" name="mode" value="year"><span>仅当年新增</span></label>
+    </div>
+    <div class="row">
+      <span class="sec">地区</span>
+      <select id="place"></select>
+    </div>
+    <div class="sec" id="topl-title">当年新增最多</div>
+    <div id="toplist"></div>
+    <div class="legend">
+      <div><span class="dot" style="background:#e07b2a"></span>城市 <span class="dot" style="background:#2a7ab0;margin-left:12px"></span>县</div>
+      <div>亮色大点 = 当年新增；暗色小点 = 历史累计</div>
+    </div>
+    <div class="note" id="note"></div>
+  </aside>
+</main>
+<footer>
+  <svg id="chart"></svg>
+  <input type="range" id="slider" min="1995" max="2026" value="2026">
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+const M = DATA.meta;
+let selYear = M.yearMin, placeIdx = -1, mode = 'cum', playing = false, timer = null;
+
+document.getElementById('subtitle').textContent =
+  `${M.yearMin}–${M.yearMax} · ${M.nPlaces} 个城市/县 · 数据生成于 ${M.generated}`;
+document.getElementById('note').textContent =
+  `共 ${M.totalRows} 条许可记录：时间轴含 ${M.datedRows} 条有日期记录（其中 ` +
+  `${M.noCoordRows} 条无坐标仅计入统计，不显示为地图点；另有 ${M.undatedRows} 条无日期记录未纳入）。` +
+  `地图仅绘制有坐标的 ${M.mappedRows} 条。`;
+
+const map = L.map('map', {preferCanvas: true, zoomControl: true}).setView([36.9, -119.3], 6);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution: '&copy; OpenStreetMap contributors', maxZoom: 19}).addTo(map);
+
+const COLORS = {city: '#e07b2a', county: '#2a7ab0'};
+const DIM = {radius: 2.6, fillOpacity: 0.32};
+const BRIGHT = {radius: 4.4, fillOpacity: 0.9};
+
+// one marker per geocoded row, bucketed by (year, place)
+const buckets = {};                 // year -> {place: [markers]}
+const groups = {};                  // "y_p" -> L.layerGroup
+const active = new Set(), bright = {};
+for (let i = 0; i < M.mappedRows; i++) {
+  const y = DATA.points.year[i], p = DATA.points.place[i];
+  const mk = L.circleMarker([DATA.points.lat[i], DATA.points.lon[i]],
+    Object.assign({color: COLORS[DATA.places[p].kind], weight: 0,
+                   fillOpacity: DIM.fillOpacity, radius: DIM.radius}, {interactive: false}));
+  (buckets[y] = buckets[y] || {});
+  (buckets[y][p] = buckets[y][p] || []).push(mk);
+}
+
+function yearCount(y) {
+  return placeIdx < 0 ? (DATA.yearTotals[y] || 0)
+                      : ((DATA.byYearPlace[y] || {})[placeIdx] || 0);
+}
+function placeCount(y, p) { return (DATA.byYearPlace[y] || {})[p] || 0; }
+
+function update() {
+  // -- map: desired (year,place) buckets
+  const want = new Set();
+  for (const ys in buckets) {
+    const y = +ys;
+    if (mode === 'year' ? y !== selYear : y > selYear) continue;
+    if (placeIdx < 0) for (const p in buckets[y]) want.add(y + '_' + p);
+    else if (buckets[y][placeIdx]) want.add(y + '_' + placeIdx);
+  }
+  for (const k of [...active]) if (!want.has(k)) { map.removeLayer(groups[k]); active.delete(k); }
+  for (const k of want) {
+    if (!active.has(k)) {
+      const [y, p] = k.split('_').map(Number);
+      (groups[k] = groups[k] || L.layerGroup(buckets[y][p])).addTo(map);
+      active.add(k);
+    }
+  }
+  for (const k of active) {
+    const [y, p] = k.split('_').map(Number);
+    const wb = (y === selYear);
+    if ((bright[k] || false) !== wb) {
+      for (const mk of buckets[y][p]) mk.setStyle(wb ? BRIGHT : DIM);
+      bright[k] = wb;
+    }
+  }
+  // -- stats
+  let cum = 0;
+  for (let y = M.yearMin; y <= selYear; y++) cum += yearCount(y);
+  document.getElementById('bigyear').textContent = selYear;
+  document.getElementById('st-cum').textContent = cum.toLocaleString();
+  document.getElementById('st-new').textContent = yearCount(selYear).toLocaleString();
+  document.getElementById('st-cum').style.color = mode === 'cum' ? '#e07b2a' : '#8794a3';
+  document.getElementById('st-new').style.color = mode === 'year' ? '#e07b2a' : '#8794a3';
+  document.getElementById('slider').value = selYear;
+  renderChart();
+  renderTop();
+}
+
+function renderChart() {
+  const svg = document.getElementById('chart');
+  const W = svg.clientWidth || 1000, H = 76, top = 6, bot = 16;
+  const years = [];
+  for (let y = M.yearMin; y <= M.yearMax; y++) years.push(y);
+  const bw = W / years.length;
+  const xc = i => i * bw + bw / 2;
+  let s = '';
+  if (mode === 'cum') {
+    // cumulative curve: value at each year = running total up to that year
+    let cum = 0;
+    const cumVals = years.map(y => cum += yearCount(y));
+    const mx = Math.max(...cumVals, 1);
+    const yv = v => H - bot - (v / mx) * (H - top - bot);
+    const pts = cumVals.map((v, i) => `${xc(i)},${yv(v)}`).join(' ');
+    s += `<polygon points="${xc(0)},${H - bot} ${pts} ${xc(years.length - 1)},${H - bot}"
+             fill="#9fb6cd" opacity="0.35"/>`;
+    s += `<polyline points="${pts}" fill="none" stroke="#2a7ab0" stroke-width="1.8"/>`;
+    const si = selYear - M.yearMin;
+    if (si >= 0 && si < years.length) {
+      s += `<line x1="${xc(si)}" y1="${top}" x2="${xc(si)}" y2="${H - bot}"
+               stroke="#e07b2a" stroke-width="1" opacity="0.65"/>`;
+      s += `<circle cx="${xc(si)}" cy="${yv(cumVals[si])}" r="3.4" fill="#e07b2a"/>`;
+    }
+    s += `<text x="6" y="13" font-size="10" fill="#7b8794">— 累计签发曲线（截至所选年份）</text>`;
+    // invisible click targets (one per year)
+    years.forEach((y, i) => {
+      s += `<rect x="${i * bw}" y="0" width="${bw}" height="${H - bot}" fill="transparent" data-y="${y}"/>`;
+    });
+  } else {
+    const counts = years.map(yearCount);
+    const mx = Math.max(...counts, 1);
+    years.forEach((y, i) => {
+      const h = Math.max(counts[i] / mx * (H - top - bot), counts[i] ? 2 : 0);
+      const x = i * bw;
+      s += `<rect x="${x + 1}" y="${H - bot - h}" width="${Math.max(bw - 2.5, 1.5)}" height="${h}"
+             rx="1.5" fill="${y === selYear ? '#e07b2a' : '#9fb6cd'}" data-y="${y}"></rect>`;
+    });
+    s += `<text x="6" y="13" font-size="10" fill="#7b8794">— 每年新增数量</text>`;
+  }
+  years.forEach((y, i) => {
+    if (y % 5 === 0 || y === M.yearMax)
+      s += `<text x="${xc(i)}" y="${H - 3}" font-size="9" fill="#7b8794"
+             text-anchor="middle">${y}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  svg.querySelectorAll('rect[data-y]').forEach(r =>
+    r.onclick = () => { selYear = +r.dataset.y; update(); });
+}
+
+function renderTop() {
+  document.getElementById('topl-title').textContent =
+    mode === 'year' ? '当年新增最多' : `累计至 ${selYear} 最多`;
+  const agg = DATA.places.map((pl, p) => {
+    let n = 0;
+    if (mode === 'year') n = placeCount(selYear, p);
+    else for (let y = M.yearMin; y <= selYear; y++) n += placeCount(y, p);
+    return {p, name: pl.name, n};
+  }).filter(o => o.n > 0).sort((a, b) => b.n - a.n).slice(0, 8);
+  const mx = agg.length ? agg[0].n : 1;
+  document.getElementById('toplist').innerHTML = agg.map(o =>
+    `<div class="pl" data-p="${o.p}">
+       <span class="dot" style="background:${COLORS[DATA.places[o.p].kind]}"></span>
+       <span class="nm">${o.name}</span>
+       <span class="bar" style="width:${Math.max(o.n / mx * 60, 2)}px"></span>
+       <span class="n">${o.n}</span>
+     </div>`).join('') || '<div class="note">该年无新增记录</div>';
+  document.querySelectorAll('#toplist .pl').forEach(el =>
+    el.onclick = () => { document.getElementById('place').value = el.dataset.p; pickPlace(+el.dataset.p); });
+}
+
+function pickPlace(p) {
+  placeIdx = p;
+  const pl = p >= 0 ? DATA.places[p] : null;
+  if (pl && pl.bbox) {
+    const [x0, y0, x1, y1] = pl.bbox;
+    map.fitBounds([[y0, x0], [y1, x1]], {padding: [26, 26], maxZoom: 11});
+  } else map.setView([36.9, -119.3], 6);
+  update();
+}
+
+// -- controls
+document.getElementById('place').innerHTML =
+  '<option value="-1">全部地区</option>' +
+  DATA.places.map((pl, i) =>
+    `<option value="${i}">${pl.name}（${pl.kind === 'city' ? '城市' : '县'}）</option>`).join('');
+document.getElementById('place').onchange = e => pickPlace(+e.target.value);
+document.getElementById('slider').oninput = e => { selYear = +e.target.value; update(); };
+document.getElementById('prev').onclick = () => { if (selYear > M.yearMin) { selYear--; update(); } };
+document.getElementById('next').onclick = () => { if (selYear < M.yearMax) { selYear++; update(); } };
+document.getElementById('reset').onclick = () => { selYear = M.yearMin; pickPlace(-1); document.getElementById('place').value = -1; };
+document.querySelectorAll('input[name=mode]').forEach(r =>
+  r.onchange = () => { mode = r.value; update(); });
+document.getElementById('speed').onchange = () => { if (playing) { stopPlay(); startPlay(); } };
+
+function startPlay() {
+  if (selYear >= M.yearMax) { selYear = M.yearMin; }
+  timer = setInterval(() => {
+    if (selYear >= M.yearMax) { stopPlay(); return; }
+    selYear++; update();
+  }, +document.getElementById('speed').value);
+  playing = true;
+  document.getElementById('play').textContent = '⏸ 暂停';
+}
+function stopPlay() {
+  clearInterval(timer); playing = false;
+  document.getElementById('play').textContent = '▶ 播放';
+}
+document.getElementById('play').onclick = () => playing ? stopPlay() : startPlay();
+
+// init: cumulative view as of the latest year
+selYear = M.yearMax;
+document.getElementById('slider').min = M.yearMin;
+document.getElementById('slider').max = M.yearMax;
+update();
+</script>
+</body>
+</html>
