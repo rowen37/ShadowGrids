@@ -1,53 +1,63 @@
-# ShadowGrid
+# ShadowGrids
 
-研究家庭备用发电机许可与停电的关系。所有命令从仓库根目录执行。
+Household backup-generator permits and power outages. All commands run from the repository root.
 
-## 目录
+## Layout
 
 ```text
 code/
-  fetch/       EAGLE-I 与公开许可数据抓取
-  permits/     原始许可解析、字段提取、标准化与 geocode
-  analysis/    停电与许可分析、覆盖率及人口/tract 分析
-  map/         地图数据和图件生成（流程见 code/map/README.md）
-tests/         结构冒烟测试与统一表体检
+  fetch/       EAGLE-I and public permit-data fetchers
+  permits/     raw-permit parsing, feature extraction, normalization, geocoding
+  analysis/    outage–permit analyses, coverage, population/tract analyses
+  map/         map data and figure generation (see code/map/README.md)
+tests/         structure smoke tests and unified-table validation
 data/
   raw/
-    eaglei/{CA,PA,TX}/            EAGLE-I 15 分钟原始行，按州（本地，不进 Git）
-    permits/{CA,PA,TX,FL,LA}/     各州原始许可文件投放夹（本地，不进 Git）
-  processed/                      按县按日汇总的停电数据（主表 git 跟踪）
-  legacy/                         NTL 时代旧州表（仅本地保留）
+    eaglei/{CA,PA,TX}/            EAGLE-I 15-minute raw rows, by state (local, not in Git)
+    permits/{CA,PA,TX,FL,LA}/     raw permit drop folders, by state (local, not in Git)
+  processed/                      county-day outage tables (main table tracked in Git)
+  legacy/                         NTL-era legacy state tables (kept locally)
 output/
-  unified/       permits_unified.csv、permits_CA.csv、permits_TX.csv
-  analysis/      CA/ PA/ TX/ all/，各含 metadata/ tables/ figures/；跨州表在 all/tables/
-  map/           cache/（坐标缓存与 geocode 队列）、web/（地图 demo）
-  cache/         parser/（许可解析增量缓存）、geography_2020/（TIGER 地理缓存）
+  unified/       permits_unified.csv, permits_CA.csv, permits_TX.csv, ...
+  analysis/      CA/ PA/ TX/ all/, each with metadata/ tables/ figures/; cross-state tables in all/tables/
+  map/           cache/ (coordinate cache and geocode queues), web/ (map demo)
+  cache/         parser/ (incremental permit-parse cache), geography_2020/ (TIGER geography cache)
 ```
 
-`permits_unified.csv` 是解析后的跨州九字段基表（48,028 行 / 51 地区）。`permit_CA.csv` / `permits_TX.csv` / `permits_PA.csv` / `permits_FL.csv` / `permits_LA.csv` 是各州 34 列扩展表（build 12 列 → 特征 16 列 → tract 富化 34 列）。PA、FL、LA 也保留原始州目录和跨州基表中的记录，等对应的扩展 build 脚本落地后再生成州扩展表。
+`permits_unified.csv` is the parsed cross-state nine-column base table (48,028 rows / 51 regions).
+`permits_CA.csv` / `permits_TX.csv` / `permits_PA.csv` / `permits_FL.csv` / `permits_LA.csv` are the
+per-state 34-column extension tables (build 12 columns → features 16 → tract enrichment 34).
 
-## 常用命令
+## Common commands
 
 ```bash
-.venv/bin/python code/permits/parse_original_files.py        # 增量解析投放夹
-.venv/bin/python code/permits/build_permits_CA.py            # 或 build_permits_TX.py
-.venv/bin/python code/permits/extract_features.py --input output/unified/permit_CA.csv
-.venv/bin/python code/analysis/tract2020_analysis.py --state 06   # CA；--state 48 = TX
+.venv/bin/python code/permits/parse_original_files.py        # incrementally parse the drop folders
+.venv/bin/python code/permits/build_permits_CA.py            # or build_permits_TX.py
+.venv/bin/python code/permits/extract_features.py --input output/unified/permits_CA.csv
+.venv/bin/python code/analysis/tract2020_analysis.py --state 06   # CA; --state 48 = TX
 .venv/bin/python code/map/make_map_demo.py
-.venv/bin/python code/analysis/analysis.py                   # 事件-bump 相关
-.venv/bin/python code/analysis/analysis_seasonal.py          # 季节调整 / 暴露面板 / SCE 诊断
+.venv/bin/python code/analysis/analysis.py                   # event–bump correlation
+.venv/bin/python code/analysis/analysis_seasonal.py          # seasonal adjustment / exposure panel / SCE diagnostic
 .venv/bin/python -m http.server 8899 -d output/map/web
 ```
 
-抓取命令：`code/fetch/fetch_eaglei.py --state 06|48` 和 `code/fetch/fetch_texas_permits.py`。Google geocode 会产生费用，只有需要刷新坐标时才手动运行 `code/permits/geocode_google.py` 并提供 key。
+Fetchers: `code/fetch/fetch_eaglei.py --state 06|48` and `code/fetch/fetch_texas_permits.py`.
+Google geocoding costs money; run `code/permits/geocode_google.py` manually with a key only when
+coordinates need refreshing.
 
-解析缓存位于 `output/cache/parser/`。移动原始文件后 relpath 会变，parser 会对移动的文件重新解析（结果应一致，可用行数校验）。停电数据分母 = EAGLE-I 自带 2022 建模县客户数（DQI）。
+The parse cache lives in `output/cache/parser/`. Moving a raw file changes its relpath, so the parser
+re-parses moved files (results should be identical; verify with row counts). The outage denominator
+is the 2022 modeled county customer count shipped with EAGLE-I (DQI file).
 
-## 关键口径备忘
+## Data conventions
 
-- 处理组（PSPS 县）许可源 = 县建设局导出 ≈ 全县；对照组多为城市拼接（LA/Orange 等），按 `county_fips` 上卷到县；覆盖审计见 tract2020 的 `county_agrees_with_source`。
-- TX 未设市建制的县属地区法律上不要求住宅电气许可（县一级"无数据"是法律空缺，不是数据缺失）。
-- Sugar Land 一台安装 ≈ 3 张许可（ELECTRICAL/PLUMBING/GENERATOR 工类）。
-- Amarillo 已缓办：老版式（2008–2022）不含电气许可，新版式月均仅 ~1 条 generator 记录。
+- Treated counties (PSPS list) draw from county building-department exports ≈ whole county; control
+  counties are mostly city concatenations (LA/Orange, ...) rolled up to the county by
+  `county_fips`; see the `county_agrees_with_source` audit in tract2020.
+- In unincorporated Texas, residential electrical permits are not legally required at the county
+  level ("no data" is a legal gap, not missing data).
+- Sugar Land: one installation ≈ 3 permits (ELECTRICAL/PLUMBING/GENERATOR work classes).
+- Amarillo deferred: the old layout (2008–2022) has no electrical permits; the new layout averages
+  only ~1 generator record per month.
 
 All NTL-era code/outputs live in `data/legacy/`.
