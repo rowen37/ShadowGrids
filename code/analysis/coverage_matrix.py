@@ -98,14 +98,11 @@ ax.set_xticks(range(ncol))
 ax.set_xticklabels(years, rotation=45, fontsize=8)
 ax.set_yticks(range(nrow))
 ax.set_yticklabels(wide.index, fontsize=9)
-ax.set_xlabel("签发年份 Issued year", fontsize=11)
-ax.set_ylabel("城市/县 Place", fontsize=11)
-ax.set_title(f"数据覆盖矩阵 Coverage matrix — 39 个城市/县 × {years[0]}–{years[-1]} "
-             f"（颜色深浅 = 该年许可数量，对数刻度；空白 = 无记录）\n"
-             f"覆盖 {len(covered_fips)} 个县 / 约占加州住户 {covered_hh/CA_HH*100:.1f}%",
-             fontsize=12)
+ax.set_xlabel("Issued year", fontsize=11)
+ax.set_ylabel("Place", fontsize=11)
+ax.set_title(f"Collected permit records by place, {years[0]}–{years[-1]}", fontsize=12)
 cb = fig.colorbar(im, ax=ax, shrink=0.6, pad=0.015)
-cb.set_label("许可数量（对数刻度）", fontsize=9)
+cb.set_label("Permit records (log scale)", fontsize=9)
 
 plt.tight_layout()
 fig.savefig(f"{FIGURES}/coverage_matrix.png", dpi=160)

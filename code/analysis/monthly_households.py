@@ -66,29 +66,31 @@ def main():
             break
     plt.rcParams["axes.unicode_minus"] = False
     fig, axes = plt.subplots(2, 1, figsize=(13.5, 8.2), sharex=True)
-    for treated, color, label in [(1, "#c0392b", "处理组（PG&E phase-1 PSPS 县）"),
-                                   (0, "#2a7ab0", "对照组")]:
+    for treated, color, label in [(1, "#c0392b", "Treated (PG&E phase-1 PSPS counties)"),
+                                   (0, "#2a7ab0", "Control")]:
         group = monthly[monthly.treated.eq(treated)]
         for axis, column in zip(axes, ["permits", "permits_per_1000_households"]):
             axis.plot(group.date, group[column], lw=0.8, color=color, alpha=0.5)
             axis.plot(group.date, group[column + "_12m_mean"], lw=2.2, color=color, label=label)
     for axis in axes:
-        axis.axvline(pd.Timestamp("2019-10-01"), color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
-        axis.axvline(pd.Timestamp("2017-10-01"), color="#c0392b", lw=1, ls=":", label="2017m10 北湾大火")
+        axis.axvline(pd.Timestamp("2019-10-01"), color="#e07b2a", lw=1.1, ls="--", label="PSPS (Oct 2019)")
+        axis.axvline(pd.Timestamp("2017-10-01"), color="#c0392b", lw=1, ls=":", label="North Bay fires (Oct 2017)")
         axis.set_ylim(bottom=0)
         axis.margins(y=0.12)
         axis.legend(fontsize=9, loc="upper left")
-    axes[0].set_title("当月样本住宅备用电源许可记录数", fontsize=11)
-    axes[0].set_ylabel("许可记录数")
-    axes[1].set_title("每千户样本县住户的月度许可记录数", fontsize=11)
-    axes[1].set_ylabel("许可记录数 / 千户")
-    axes[1].set_xlabel("年")
+    axes[0].set_title("Monthly residential backup-power permit records in the sample", fontsize=11)
+    axes[0].set_ylabel("Permit records")
+    axes[1].set_title("Permits per 1,000 households per month", fontsize=11)
+    axes[1].set_ylabel("Permits per 1,000 households")
+    axes[1].set_xlabel("Year")
     axes[1].xaxis.set_major_locator(mdates.YearLocator(5))
     axes[1].xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
-    fig.suptitle("加州样本辖区的住宅备用电源许可记录", fontsize=13)
+    fig.suptitle("Residential backup-power permit records, California sample jurisdictions", fontsize=13)
     fig.text(0.5, 0.025,
-             "细线为当月值，粗线为 12 个月居中移动均值。分母为当月纳入各县的 2020 年普查住户数之和。\n"
-             "部分县仅收录部分辖区。许可记录尚未按独立住宅项目归并。来源为加州财政厅 2020 Census 表 C1。",
+             "Thin lines: monthly values; thick lines: 12-month centered moving average. "
+             "Denominator: sum of 2020 Census occupied housing units across counties present each month.\n"
+             "Some counties include only part of their jurisdictions. Records are not yet deduplicated "
+             "per residential project. Source: CA DOF, 2020 Census Table C1.",
              ha="center", va="bottom", fontsize=9)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(FIGURES / "a1_monthly_households.png", dpi=160)

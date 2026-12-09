@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Two-panel 2020-tract choropleth of collected permits and permits per 1,000 people.
 
-Run .venv/bin/python dynamic_map/code/tract2020_choropleth.py.
+Run .venv/bin/python code/map/tract2020_choropleth.py.
 Population cache is the Census2020/tigerWMS_Census2020 tract layer, POP100.
 Absent sample records remain distinct from confirmed zero permits.
+Renders both the uncapped figure and the rate-color-capped variant
+(RATE_COLOR_CAP per 1,000 residents).
 """
 import hashlib
 import json
@@ -34,6 +36,7 @@ UNDEFINED = "#ebe1ef"
 TREATED = "#b43144"
 CONTROL = "#2b709d"
 RATE_COLOR_CAP = 100
+COLUMNS = ("permit_records", "permits_per_1000_residents")
 
 
 def build_table():
@@ -107,6 +110,62 @@ def draw_map(axis, table, county_boundaries, column, norm):
     axis.set_axis_off()
 
 
+def render(table, county_boundaries, rate_cap):
+    """Draw both panels for a given rate color cap (None = uncapped)."""
+    fig, axes = plt.subplots(1, 2, figsize=(15.5, 11.2))
+    titles = ["a  Collected permit records", "b  Permits per 1,000 residents"]
+    norms = []
+    for axis, column, title in zip(axes, COLUMNS, titles):
+        positive = table.loc[table[column].gt(0), column]
+        is_rate = column == "permits_per_1000_residents"
+        capped = is_rate and rate_cap is not None
+        vmax = float(rate_cap) if capped else float(positive.max())
+        norm = LogNorm(vmin=float(positive.min()), vmax=vmax, clip=True)
+        norms.append(norm)
+        draw_map(axis, table, county_boundaries, column, norm)
+        axis.set_title(title, loc="left", fontsize=14, pad=10, fontweight="bold")
+        bounds = table.total_bounds
+        axis.set_xlim(bounds[0] - 15_000, bounds[2] + 15_000)
+        axis.set_ylim(bounds[1] - 10_000, bounds[3] + 10_000)
+        mappable = matplotlib.cm.ScalarMappable(norm=norm, cmap="YlOrRd")
+        colorbar = fig.colorbar(mappable, ax=axis, orientation="horizontal", fraction=0.035,
+                               pad=0.025, aspect=35, extend="max" if capped else "neither")
+        if is_rate:
+            ticks = [0.1, 1, 10, 50, rate_cap if capped else float(positive.max())]
+        else:
+            ticks = [1, 5, 20, 100, float(positive.max())]
+        ticks = sorted(set(value for value in ticks if norm.vmin <= value <= norm.vmax))
+        colorbar.set_ticks(ticks)
+        labels = [f"{value:g}" for value in ticks]
+        if capped:
+            labels[-1] = f"{rate_cap:g}+"
+        colorbar.set_ticklabels(labels)
+        colorbar.minorticks_off()
+        colorbar.set_label("Permit records (log scale)" if column == "permit_records" else
+                           (f"Permits per 1,000 residents (log scale, capped at {rate_cap:g}+)"
+                            if capped else "Permits per 1,000 residents (log scale)"), fontsize=10)
+
+    handles = [
+        Patch(facecolor=NO_SOURCE, edgecolor="none", label="No identified source"),
+        Patch(facecolor=UNKNOWN, edgecolor="#aab3bc", hatch="///", label="No records (coverage unverified)"),
+        Patch(facecolor=QUALITY_ONLY, edgecolor="none", label="Only coordinate-excluded records"),
+        Patch(facecolor="white", edgecolor="#5b5061", hatch="xxx", label="Population < 1,000 (b)"),
+        Patch(facecolor=UNDEFINED, edgecolor="#785f87", hatch="...", label="Zero population: rate undefined"),
+        Line2D([0], [0], color=TREATED, lw=1.2, label="Treated counties (PSPS phase-1 list)"),
+        Line2D([0], [0], color=CONTROL, lw=1.2, label="Control counties"),
+    ]
+    fig.suptitle("Backup-power permits across California census tracts",
+                 x=0.07, y=0.97, ha="left", fontsize=19, fontweight="bold")
+    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.06, 0.05), ncol=4,
+               frameon=False, fontsize=9, handlelength=2, columnspacing=1.6, labelspacing=1.1)
+    fig.subplots_adjust(left=0.05, right=0.97, top=0.92, bottom=0.14, wspace=0.12)
+    suffix = "" if rate_cap is None else f"_cap{rate_cap:g}"
+    destination = FIGURES / f"tract2020_counts_population_choropleth{suffix}.png"
+    fig.savefig(destination, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.22)
+    plt.close(fig)
+    return destination, norms
+
+
 def main():
     TABLES.mkdir(parents=True, exist_ok=True)
     METADATA.mkdir(parents=True, exist_ok=True)
@@ -126,89 +185,42 @@ def main():
     county_boundaries = table[["county_fips_2020", "geometry"]].dissolve(by="county_fips_2020").reset_index()
     county_boundaries["treated"] = county_boundaries.county_fips_2020.map(groups)
 
-    fig, axes = plt.subplots(1, 2, figsize=(15.5, 11.2))
-    columns = ["permit_records", "permits_per_1000_residents"]
-    titles = ["Panel A  累计许可记录数", "Panel B  每千名居民的累计许可记录数"]
-    norms = []
-    for axis, column, title in zip(axes, columns, titles):
-        positive = table.loc[table[column].gt(0), column]
-        is_rate = column == "permits_per_1000_residents"
-        vmax = RATE_COLOR_CAP if is_rate else float(positive.max())
-        norm = LogNorm(vmin=float(positive.min()), vmax=vmax, clip=True)
-        norms.append(norm)
-        draw_map(axis, table, county_boundaries, column, norm)
-        axis.set_title(title, loc="left", fontsize=14, pad=10, fontweight="bold")
-        bounds = table.total_bounds
-        axis.set_xlim(bounds[0] - 15_000, bounds[2] + 15_000)
-        axis.set_ylim(bounds[1] - 10_000, bounds[3] + 10_000)
-        mappable = matplotlib.cm.ScalarMappable(norm=norm, cmap="YlOrRd")
-        colorbar = fig.colorbar(mappable, ax=axis, orientation="horizontal", fraction=0.035,
-                               pad=0.025, aspect=35, extend="max" if is_rate else "neither")
-        ticks = [0.1, 1, 10, 50, RATE_COLOR_CAP] if is_rate else [1, 5, 20, 100, float(positive.max())]
-        ticks = sorted(set(value for value in ticks if norm.vmin <= value <= norm.vmax))
-        colorbar.set_ticks(ticks)
-        labels = [f"{value:g}" for value in ticks]
-        if is_rate:
-            labels[-1] = f"{RATE_COLOR_CAP:g}+"
-        colorbar.set_ticklabels(labels)
-        colorbar.minorticks_off()
-        colorbar.set_label("许可记录数（正值对数色阶）" if column == "permit_records" else
-                           f"许可记录数 / 千人（对数色阶，上限 {RATE_COLOR_CAP:g}+）", fontsize=10)
-
-    handles = [
-        Patch(facecolor=NO_SOURCE, edgecolor="none", label="未识别到来源"),
-        Patch(facecolor=UNKNOWN, edgecolor="#aab3bc", hatch="///", label="无记录，覆盖未核实"),
-        Patch(facecolor=QUALITY_ONLY, edgecolor="none", label="仅有待核查定位记录"),
-        Patch(facecolor="white", edgecolor="#5b5061", hatch="xxx", label="人口 < 1,000（右图）"),
-        Patch(facecolor=UNDEFINED, edgecolor="#785f87", hatch="...", label="人口为零，率无法计算"),
-        Line2D([0], [0], color=TREATED, lw=1.2, label="处理组县（原 DiD 样本）"),
-        Line2D([0], [0], color=CONTROL, lw=1.2, label="对照组县（原 DiD 样本）"),
-    ]
-    fig.suptitle("加州备用电源许可的 Census tract 空间分布", x=0.07, y=0.97, ha="left", fontsize=19, fontweight="bold")
-    fig.text(0.07, 0.935, f"已收录记录 {len(selected):,} 条 · {int(table.period_start_year.iloc[0])}–{int(table.period_end_year.iloc[0])} 年 · 2020 年固定 tract 边界与人口", fontsize=11, color="#4c5966")
-    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.06, 0.065), ncol=4,
-               frameon=False, fontsize=9, handlelength=2, columnspacing=1.6, labelspacing=1.1)
-    fig.text(0.07, 0.06,
-             "灰色和阴影区域均不作为真实零值。本次尚无已确认完整覆盖的零许可 tract。2026 年为截至各来源导出日的部分年度。\n"
-             "来源覆盖年限不同，颜色表示已收录记录的强度。保留精度未核实的原生／复用坐标，排除已知粗定位、跨县冲突及日期缺失。\n"
-             f"右图超过 {RATE_COLOR_CAP:g}／千人的 tract 使用最深色。最高三处仅有 4–30 名常住居民，记录涉及主题乐园、机场及通信设施。\n"
-             "小人口区的比率可能很不稳定。人口与边界来源为 U.S. Census Bureau，均为 2020 年。投影为 California Albers（EPSG:3310）。",
-             fontsize=8.7, color="#4c5966", va="top", linespacing=1.6)
-    fig.subplots_adjust(left=0.05, right=0.97, top=0.89, bottom=0.18, wspace=0.12)
-    destination = FIGURES / f"tract2020_counts_population_choropleth_cap{RATE_COLOR_CAP:g}.png"
-    fig.savefig(destination, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.22)
-    plt.close(fig)
-    metadata = {
-        "boundary_year": 2020, "population_year": 2020,
-        "population_source": POPULATION_URL,
-        "population_query": {"where": "STATE='06'", "outFields": "GEOID,POP100,HU100", "returnGeometry": "false"},
-        "population_cache_sha256": hashlib.sha256((CACHE / "tract_population_2020_tigerweb.json").read_bytes()).hexdigest(),
-        "population_total": int(table.POP100.sum()), "total_tracts": len(table),
-        "permit_records_plotted": len(selected), "positive_count_tracts": int(table.permit_records.gt(0).sum()),
-        "positive_rate_tracts": int(table.permits_per_1000_residents.gt(0).sum()),
-        "positive_count_tracts_with_population_under_1000": int((table.permit_records.gt(0) & table.small_population_flag).sum()),
-        "positive_count_tracts_with_zero_population": int(table.rate_undefined_zero_population.sum()),
-        "records_in_zero_population_tracts": int(table.loc[table.rate_undefined_zero_population, "permit_records"].sum()),
-        "coverage_class_counts": table.coverage_class.value_counts().to_dict(),
-        "excluded_missing_or_invalid_date": int((permits.tract_usable_exploratory.eq("True") & permits.record_year.eq("")).sum()),
-        "color_scale": [{"column": column, "vmin": norm.vmin, "vmax": norm.vmax, "type": "log"} for column, norm in zip(columns, norms)],
-        "rate_color_cap": RATE_COLOR_CAP,
-        "tracts_above_rate_color_cap": int(table.permits_per_1000_residents.gt(RATE_COLOR_CAP).sum()),
-        "raw_rate_max": float(table.permits_per_1000_residents.max()),
-        "display_capping_rule": "Raw rates are retained in the CSV. Rates at or above the color cap use the deepest color. The rate colorbar has an upper extension and a cap+ label.",
-        "extreme_rate_review": {
-            "06059980000": "Population 30, 14 permits. Descriptions include Disneyland service areas, events and convention-center work.",
-            "06037980028": "Population 11, 4 permits. Descriptions include LAWA Parking Lot C, laydown yard and construction-trailer generation.",
-            "06037980038": "Population 4, 1 permit. Description identifies an LA-RICS first-responder communication site.",
-        },
-        "interpretation": "Cumulative collected permit records and sample-record rates. Completeness, unique installations and causal PSPS effects are unverified.",
-        "rate_formula": "permit_records / 2020_POP100 * 1000, defined only for positive collected counts and positive population",
-        "small_population_rule": "Flag, retain and crosshatch positive-rate tracts with 0 < population < 1000. No smoothing or denominator flooring.",
-        "outline_source": "Existing panel.csv county treatment assignments. County outlines do not encode circuit-level exposure.",
-    }
-    (METADATA / f"tract2020_choropleth_cap{RATE_COLOR_CAP:g}_metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
-    print(json.dumps(metadata, ensure_ascii=False, indent=2))
-    print(destination)
+    for rate_cap in (None, RATE_COLOR_CAP):
+        destination, norms = render(table, county_boundaries, rate_cap)
+        capped = rate_cap is not None
+        metadata = {
+            "boundary_year": 2020, "population_year": 2020,
+            "population_source": POPULATION_URL,
+            "population_query": {"where": "STATE='06'", "outFields": "GEOID,POP100,HU100", "returnGeometry": "false"},
+            "population_cache_sha256": hashlib.sha256((CACHE / "tract_population_2020_tigerweb.json").read_bytes()).hexdigest(),
+            "population_total": int(table.POP100.sum()), "total_tracts": len(table),
+            "permit_records_plotted": len(selected), "positive_count_tracts": int(table.permit_records.gt(0).sum()),
+            "positive_rate_tracts": int(table.permits_per_1000_residents.gt(0).sum()),
+            "positive_count_tracts_with_population_under_1000": int((table.permit_records.gt(0) & table.small_population_flag).sum()),
+            "positive_count_tracts_with_zero_population": int(table.rate_undefined_zero_population.sum()),
+            "records_in_zero_population_tracts": int(table.loc[table.rate_undefined_zero_population, "permit_records"].sum()),
+            "coverage_class_counts": table.coverage_class.value_counts().to_dict(),
+            "excluded_missing_or_invalid_date": int((permits.tract_usable_exploratory.eq("True") & permits.record_year.eq("")).sum()),
+            "color_scale": [{"column": column, "vmin": norm.vmin, "vmax": norm.vmax, "type": "log"} for column, norm in zip(COLUMNS, norms)],
+            "rate_color_cap": rate_cap,
+            "tracts_above_rate_color_cap": int(table.permits_per_1000_residents.gt(rate_cap).sum()) if capped else None,
+            "raw_rate_max": float(table.permits_per_1000_residents.max()),
+            "display_capping_rule": ("Raw rates are retained in the CSV. Rates at or above the color cap use the deepest color. The rate colorbar has an upper extension and a cap+ label." if capped
+                                     else "Raw rates are retained in the CSV. No display cap is applied."),
+            "extreme_rate_review": {
+                "06059980000": "Population 30, 14 permits. Descriptions include Disneyland service areas, events and convention-center work.",
+                "06037980028": "Population 11, 4 permits. Descriptions include LAWA Parking Lot C, laydown yard and construction-trailer generation.",
+                "06037980038": "Population 4, 1 permit. Description identifies an LA-RICS first-responder communication site.",
+            },
+            "interpretation": "Cumulative collected permit records and sample-record rates. Completeness, unique installations and causal PSPS effects are unverified.",
+            "rate_formula": "permit_records / 2020_POP100 * 1000, defined only for positive collected counts and positive population",
+            "small_population_rule": "Flag, retain and crosshatch positive-rate tracts with 0 < population < 1000. No smoothing or denominator flooring.",
+            "outline_source": "Existing panel.csv county treatment assignments. County outlines do not encode circuit-level exposure.",
+        }
+        suffix = "" if rate_cap is None else f"_cap{rate_cap:g}"
+        (METADATA / f"tract2020_choropleth{suffix}_metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
+        print(json.dumps(metadata, ensure_ascii=False, indent=2))
+        print(destination)
 
 
 if __name__ == "__main__":

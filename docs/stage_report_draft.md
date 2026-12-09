@@ -1,7 +1,7 @@
 # ShadowGrid 阶段成果（草稿 v0.1）
 
 **项目**：家庭备用发电机许可与停电（EAGLE-I）关系研究
-**数据快照**：2026-12-09，仓库工作区当前状态（含未提交的目录重构）；所有数字直接取自 `output/` 下当前产物，可回溯到对应表。
+**数据快照**：2026-12-09，commit `98e2f68`；所有数字直接取自 `output/` 下当前产物，可回溯到对应表。
 **范围**：本稿为两章草稿——第 1 章结果、第 2 章方法。引言、文献与后续章节暂缺。
 
 ---
@@ -10,7 +10,7 @@
 
 ## 1.1 数据资产与覆盖概况
 
-本阶段建成了跨三州（CA/TX/PA，另保留 FL/LA 原始记录）的"停电—许可"配对数据资产：
+本阶段建成了跨五州（CA/TX/PA 为主，FL/LA 已建扩展表）的"停电—许可"配对数据资产：
 
 | 数据集 | 行数 | 空间单元 | 时间跨度 | 备注 |
 |---|---|---|---|---|
@@ -18,7 +18,14 @@
 | `permits_CA.csv`（34 列扩展表） | 10,601 | 39 个 city/county place | 1995–2026 | 有坐标 10,474/10,601 |
 | `permits_TX.csv`（34 列扩展表） | 15,581 | 5 城市 | 1997–2026 | 坐标 0（geocode 队列未消费） |
 | `permits_PA.csv`（34 列扩展表） | 3,762 | 3 place（含 1 个 township） | 2007–2026 | native 坐标 3,462 |
+| `permits_FL.csv`（34 列扩展表） | 2,299 | 1 place（Miami-Dade） | ~2021–2026 | 坐标 0（geocode 队列待消费） |
+| `permits_LA.csv`（34 列扩展表） | 12,832 | 2 place（East Baton Rouge Parish、New Orleans） | ~2012–2026 | 坐标 7,745 |
 | `eaglei_county_daily.csv` | 52,024 | 19 个县（CA 11 / PA 3 / TX 5） | 2014-11-01 → 2025-12-31 | 县-日停电比例；另有分州副本 |
+
+**快照口径说明（分析所用的数据版本）**：
+1. **CA 分析口径**：`permits_unified.csv` 已含 Nevada County（06057，2,953 行），但该县尚未加入 `build_permits_CA.py` 的 `REGION_INFO`，不在 `permits_CA.csv` 中。**本报告全部 CA 结果（面板、事件研究、敏感性、图件）均基于现行 `permits_CA.csv`（10,601 行、39 place）的原始产物，不随 unified 表的后续新增重算**；Nevada County 纳入属后续工作（见 §1.7）。
+2. **测试状态**：`tests/test_structure.py` 的行数 pin（unified 48,028 行 / 51 region / CA 10,601）与当前数据一致，结构测试全部通过。
+3. **FL/LA**：两州 34 列扩展表于本快照当日生成（FL 2,299 行 / LA 12,832 行），本报告仅作数据资产登记，两州尚未进入停电配对（EAGLE-I 只覆盖 CA/PA/TX 19 县）与任何统计结果。
 
 **CA 覆盖面**：许可数据覆盖 29 个县的来源，按 2020 Census 住户数折算约占加州住户的 **66.7%**（9,358,072 / 14,022,711）。39 个 place × 32 年（1995–2026）的逐年计数矩阵见 `coverage_matrix.csv` / 热图 `coverage_matrix.png`。
 
@@ -126,7 +133,7 @@
 - 覆盖完整性未验证（county 源范围、状态子集），事件层跨县比较受此约束；
 - 2017 火灾 era 既是"处理前"基线之后的混杂抬升，也是 PSPS 估计的 pre 期的一部分（增量口径 +33.9% 已单列）。
 
-**下一步**：SCE-clean 面板升格为主规格候选；执行 TX geocode 队列（9,537 条，估 ~$65）解锁 TX tract 层；把 Nevada County（06057，unified 中 2,953 行）补入 `build_permits_CA.py` 的 REGION_INFO；FL/LA 扩展表 build；扩大处理组定义（PG&E 后续 phase 名单）与合成控制对照。
+**下一步**：SCE-clean 面板升格为主规格候选；执行 TX geocode 队列（9,537 条，估 ~$65）解锁 TX tract 层，随后 FL/LA 队列（1,267 / 4,978 条）与 tract 富化；把 Nevada County（06057，unified 中 2,953 行）补入 `build_permits_CA.py` 的 `REGION_INFO` 并重跑 CA 下游；扩大处理组定义（PG&E 后续 phase 名单）与合成控制对照。
 
 ---
 
@@ -147,7 +154,7 @@
 | TX | Austin（5,609 / 1997-05→2026-11，手动投放 JSON）；Dallas（4,739 / 2018-01→2026-12，Socrata 服务端 `like '%generator%'`）；San Antonio（1,166 / 2020-12→2026-12，CKAN 两文件）；Sugar Land（3,831 / 2022-06→2026-11，CKAN，显式 GENERATOR 工类）；Fort Worth（236 / 2001-11→2026-11，ArcGIS FeatureServer） |
 | PA | Lower Merion Township（2,662 / 2016→2026-09，源文件自带坐标）；Philadelphia（803 / 2007→2026-11）；Washington County（297 / 2014→2026-10，文件名声明 2000–2026） |
 | CA | 39 个 place 混合渠道：县建设局/Assessor 导出（≈全县）与城市 portal；代表格式含 Alameda 月度 Assessor's Report（115 个 .xls）、Kern FINALED PDF、LA 市 4 个 portal CSV、Napa xlsx（声明 2000–2026）、Mendocino 标签块 .xls、SLO 分带 PDF 等 |
-| FL/LA | Miami-Dade、East Baton Rouge、New Orleans 保留原始与基表记录；州扩展 build 脚本已建、未跑 |
+| FL/LA | Miami-Dade（FL 表 2,299 行，~2021–2026，无坐标）；East Baton Rouge Parish 与 New Orleans（LA 表 12,832 行，~2012–2026，坐标 7,745）。34 列扩展表已生成，未进入任何分析 |
 
 **已知口径**：TX 未设市建制地区法律上不要求住宅电气许可（县一级"无数据"是法律空缺）；Sugar Land 一台安装 ≈ 3 张许可（ELECTRICAL/PLUMBING/GENERATOR 工类，仅记录不修正）；Amarillo 缓办（老版式无电气许可、新版式月均 ~1 条）；placer/kern/sanjose 为状态子集源（active/finaled/expired only）。
 

@@ -330,8 +330,8 @@ monthly = panel.groupby(["y", "m", "treated"], as_index=False).agg(
     permits=("permits", "sum"), population=("pop", "sum"))
 monthly["rate"] = monthly.permits * 100_000 / monthly.population
 monthly["date"] = monthly.y + (monthly.m - 1) / 12
-for tv, color, lbl in ((1, "#c0392b", "处理组（PG&E phase-1 PSPS 县）"),
-                       (0, "#2a7ab0", "对照组")):
+for tv, color, lbl in ((1, "#c0392b", "Treated (PG&E phase-1 PSPS counties)"),
+                       (0, "#2a7ab0", "Control")):
     q = monthly[monthly.treated == tv].sort_values("date")
     ax3.plot(q.date, q.permits, lw=0.9, color=color, label=lbl, alpha=0.9)
     ax3.plot(q.date, q.permits.rolling(12, center=True, min_periods=6).mean(),
@@ -339,18 +339,18 @@ for tv, color, lbl in ((1, "#c0392b", "处理组（PG&E phase-1 PSPS 县）"),
     ax4.plot(q.date, q.rate, lw=0.8, color=color, alpha=0.45)
     ax4.plot(q.date, q.rate.rolling(12, center=True, min_periods=6).mean(),
              lw=2.2, color=color, label=lbl)
-ax3.axvline(2019 + 9 / 12, color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
-ax3.axvline(2017 + 9 / 12, color="#c0392b", lw=1.0, ls=":", label="2017m10 北湾大火")
-ax3.set_title("当月样本许可记录数", fontsize=11)
-ax3.set_ylabel("许可记录数")
+ax3.axvline(2019 + 9 / 12, color="#e07b2a", lw=1.1, ls="--", label="PSPS (Oct 2019)")
+ax3.axvline(2017 + 9 / 12, color="#c0392b", lw=1.0, ls=":", label="North Bay fires (Oct 2017)")
+ax3.set_title("Monthly permit records in the sample", fontsize=11)
+ax3.set_ylabel("Permit records")
 ax3.set_ylim(0, None)
 ax3.margins(y=0.12)
 ax3.legend(fontsize=9, loc="upper left")
 
-ax4.axvline(2019 + 9 / 12, color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
-ax4.axvline(2017 + 9 / 12, color="#c0392b", lw=1.0, ls=":", label="2017m10 北湾大火")
-ax4.set_title("每 10 万名样本县居民的月度许可记录数", fontsize=11)
-ax4.set_ylabel("许可记录数 / 10 万人"); ax4.set_xlabel("年")
+ax4.axvline(2019 + 9 / 12, color="#e07b2a", lw=1.1, ls="--", label="PSPS (Oct 2019)")
+ax4.axvline(2017 + 9 / 12, color="#c0392b", lw=1.0, ls=":", label="North Bay fires (Oct 2017)")
+ax4.set_title("Permits per 100,000 residents per month", fontsize=11)
+ax4.set_ylabel("Permits per 100,000 residents"); ax4.set_xlabel("Year")
 ax4.margins(y=0.12)
 ax4.set_ylim(bottom=0)
 ax4.legend(fontsize=9, loc="upper left")
@@ -365,11 +365,11 @@ xsS_, bsS_, sesS_ = zip(*ptsS)
 ax1.errorbar(xsS_, bsS_, yerr=np.array(sesS_) * 1.96,
              fmt="o", ms=3.2, lw=1, color="#2a7ab0", ecolor="#9fb6cd", capsize=1.5)
 ax1.axhline(0, color="#666", lw=0.8)
-ax1.axvline(0, color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
+ax1.axvline(0, color="#e07b2a", lw=1.1, ls="--", label="PSPS (Oct 2019)")
 ax1.axvspan(-25, -1, color="#c0392b", alpha=0.06)
-ax1.text(-12, ax1.get_ylim()[1] * 0.85, "2017 火灾—2019 PSPS 之间", fontsize=8.5,
+ax1.text(-12, ax1.get_ylim()[1] * 0.85, "2017 fire era to 2019 PSPS", fontsize=8.5,
          ha="center", color="#c0392b")
-ax1.set_title("阶梯效应：基准 = 2017 火灾前时代平均（k∈[-48,-26]）", fontsize=11)
+ax1.set_title("Staircase: baseline = pre-2017-fire era average (k in [-48,-26])", fontsize=11)
 ax1.set_ylabel("βk"); ax1.legend(fontsize=9)
 
 # panel 2: k=-1 baseline, full window - shows pre-fire flatness + fire-era lift
@@ -383,28 +383,29 @@ big = [(k, b) for k, b in zip(xsL_, bsL_) if abs(b) > 4]   # separation outliers
 ax2.errorbar(xsL_, bsL_, yerr=np.array(sesL_) * 1.96,
              fmt="o", ms=3.0, lw=1, color="#2a7ab0", ecolor="#9fb6cd", capsize=1.4)
 ax2.axhline(0, color="#666", lw=0.8)
-ax2.axvline(0, color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
+ax2.axvline(0, color="#e07b2a", lw=1.1, ls="--", label="PSPS (Oct 2019)")
 ax2.axvline(-24, color="#c0392b", lw=1.0, ls=":",
-            label="2017m10 北湾大火（Tubbs/Redwood Valley）")
+            label="North Bay fires, Oct 2017 (Tubbs/Redwood Valley)")
 if big:
-    ax2.annotate(f"分离伪值 k={big[0][0]} 已截断显示（原始值 {big[0][1]:.0f}）",
+    ax2.annotate(f"Separation artifact at k={big[0][0]} clipped for display (raw {big[0][1]:.0f})",
                  xy=(big[0][0] + 2, 3.0), fontsize=8, color="#c0392b",
                  ha="left", va="top")
 ax2.set_ylim(-4, 4)
 ax2.set_yticks([-4, -2, 0, 2, 4])
-ax2.set_title("基准 = k=-1（2019m9）：2017 火灾前基本贴零（平行趋势），火灾后抬升，"
-             "PSPS 后再上移", fontsize=11)
-ax2.set_ylabel("βk"); ax2.set_xlabel("事件时间（月）", fontsize=10)
+ax2.set_title("Baseline = k=-1 (2019m9): near zero before the 2017 fires (parallel trends), "
+             "lifted after the fires, higher again after the PSPS", fontsize=11)
+ax2.set_ylabel("βk"); ax2.set_xlabel("Event time (months)", fontsize=10)
 ax2.legend(fontsize=9)
 # share x between event panels only
 
-fig.suptitle("A1 事件研究（PPML，县聚类 SE）", fontsize=13)
+fig.suptitle("A1 event study (PPML, county-clustered SE)", fontsize=13)
 fig.tight_layout()
 fig.savefig(f"{FIGURES}/a1_event_study.png", dpi=160)
 
-fig2.suptitle("加州样本辖区的备用发电机许可记录", fontsize=13)
-fig2.text(0.5, 0.025, "细线为当月值，粗线为 12 个月居中移动均值。分母为当月组内各县的 2020 年普查人口之和。\n"
-          "部分县只收录部分辖区的许可记录。", ha="center", va="bottom", fontsize=9)
+fig2.suptitle("Backup-generator permit records, California sample jurisdictions", fontsize=13)
+fig2.text(0.5, 0.025, "Thin lines: monthly values; thick lines: 12-month centered moving average. "
+          "Denominator: sum of 2020 Census population across counties present each month.\n"
+          "Some counties include only part of their jurisdictions.", ha="center", va="bottom", fontsize=9)
 fig2.tight_layout(rect=(0, 0.08, 1, 1))
 fig2.savefig(f"{FIGURES}/a1_monthly_series.png", dpi=160)
 
