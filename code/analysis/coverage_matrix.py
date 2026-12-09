@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """P0 coverage matrix: per place x per year permit counts -> heatmap + table.
 
-Reads dynamic_map/output/permits_CA.csv and writes:
-  output/analysis/coverage_matrix.csv   - place x year counts (long + wide form)
-  output/analysis/coverage_matrix.png  - heatmap, rows=places (A-Z), cols=years;
+Reads output/unified/permits_CA.csv and writes:
+  output/analysis/CA/tables/coverage_matrix.csv   - place x year counts (long + wide form)
+  output/analysis/figures/coverage_matrix.png  - heatmap, rows=places (A-Z), cols=years;
                                          filled cells shaded by count (log scale),
                                          empty cells white, every cell outlined
                                          with a thin solid line, colorbar included.
@@ -30,11 +30,15 @@ from matplotlib.patches import Rectangle
 
 CODE = os.path.dirname(os.path.abspath(__file__))
 PIPE = os.path.dirname(CODE)
-OUTD = f"{PIPE}/output"
-ANALYSIS = f"{OUTD}/analysis"
-SRC = f"{OUTD}/permits_CA.csv"
+REPO = os.path.dirname(PIPE)
+OUTD = f"{REPO}/output"
+ANALYSIS = f"{OUTD}/analysis/CA"
+TABLES = f"{ANALYSIS}/tables"
+FIGURES = f"{ANALYSIS}/figures"
+SRC = f"{OUTD}/unified/permits_CA.csv"
 
-os.makedirs(ANALYSIS, exist_ok=True)
+os.makedirs(TABLES, exist_ok=True)
+os.makedirs(FIGURES, exist_ok=True)
 
 df = pd.read_csv(SRC, dtype=str).fillna("")
 yr = df.issued_date.str.extract(r"^((?:19|20)\d{2})", expand=False)
@@ -104,8 +108,8 @@ cb = fig.colorbar(im, ax=ax, shrink=0.6, pad=0.015)
 cb.set_label("许可数量（对数刻度）", fontsize=9)
 
 plt.tight_layout()
-fig.savefig(f"{ANALYSIS}/coverage_matrix.png", dpi=160)
-wide.to_csv(f"{ANALYSIS}/coverage_matrix.csv")
+fig.savefig(f"{FIGURES}/coverage_matrix.png", dpi=160)
+wide.to_csv(f"{TABLES}/coverage_matrix.csv")
 
 # summary printout: first year with data, years>=10 rows, top-3 years
 rows_out = []
@@ -117,4 +121,4 @@ for pl, r in wide.iterrows():
 summ = pd.DataFrame(rows_out).sort_values("first")
 print(summ.to_string(index=False))
 print(f"\ncovered counties: {len(covered_fips)} | CA household share: {covered_hh/CA_HH*100:.1f}%")
-print(f"-> {ANALYSIS}/coverage_matrix.png + .csv")
+print(f"-> {FIGURES}/coverage_matrix.png + {TABLES}/coverage_matrix.csv")

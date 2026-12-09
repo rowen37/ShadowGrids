@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate dynamic_map/output/web/data.js for the time-evolution map demo.
 
-Reads data/permits_CA.csv and emits one compact JS file:
+Reads dynamic_map/output/permits_CA.csv and emits one compact JS file:
     DATA.meta          - year range / row accounting for the UI footer
     DATA.places        - [{name, kind, fips, region, bbox}]
     DATA.points        - parallel arrays (lon/lat/year/place) for geocoded rows
@@ -18,11 +18,11 @@ import json
 import os
 import re
 
-CODE = os.path.dirname(os.path.abspath(__file__))   # dynamic_map/code
-PIPE = os.path.dirname(CODE)                        # dynamic_map
-OUTD = f"{PIPE}/output"
-SRC = f"{OUTD}/permits_CA.csv"
-OUT_DIR = f"{OUTD}/web"
+CODE = os.path.dirname(os.path.abspath(__file__))
+PIPE = os.path.dirname(CODE)
+REPO = os.path.dirname(PIPE)
+SRC = f"{REPO}/output/unified/permits_CA.csv"
+OUT_DIR = f"{REPO}/output/map/web"
 OUT = f"{OUT_DIR}/data.js"
 
 YEAR_RE = re.compile(r"^((?:19|20)\d{2})")

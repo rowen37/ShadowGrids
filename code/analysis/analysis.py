@@ -1,12 +1,13 @@
 """Generator-permit adoption vs major power outages — the single kept analysis.
 
 Data (all paths relative to this file):
-  data/permits_unified.csv     8,302 generator permits, 16 regions, unified
-                               schema (region, county_fips, permit_id,
+  output/unified/permits_unified.csv   generator permits, 45 regions (CA/PA/FL/LA/TX),
+                               unified schema (region, county_fips, permit_id,
                                issued_date, address, city, longitude,
-                               latitude, description, source_file)
-  data/eaglei_county_daily.csv EAGLE-I daily county-max customers out,
-                               14 counties, 2014-11 -> 2025-12
+                               latitude, description) — rebuilt by
+                               code/permits/parse_original_files.py
+  data/processed/eaglei_county_daily.csv EAGLE-I daily county-max customers out,
+                               14 CA/PA counties + TX metros, 2014-11 -> 2025-12
 
 Question: do major county outages drive subsequent generator-permit
 issuance?  For every county outage event (daily fraction >= EVENT_MIN_FRAC,
@@ -30,9 +31,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
-PERMITS = ROOT / "data" / "permits_unified.csv"
-OUTAGES = ROOT / "data" / "eaglei_county_daily.csv"
+ROOT = Path(__file__).resolve().parents[2]
+PERMITS = ROOT / "output" / "unified" / "permits_unified.csv"
+OUTAGES = ROOT / "data" / "processed" / "eaglei_county_daily.csv"
 
 EVENT_MIN_FRAC = 0.05      # county-day outage fraction defining a major event
 SEPARATION_DAYS = 30       # local peaks closer than this collapse to one event
@@ -138,8 +139,8 @@ def main() -> None:
         print("\nBump by event-magnitude quartile:")
         print(binned.to_string(float_format=lambda v: f"{v:+.2f}"))
 
-    out = ROOT / "outputs_correlation"
-    out.mkdir(exist_ok=True)
+    out = ROOT / "output" / "analysis" / "all" / "tables"
+    out.mkdir(parents=True, exist_ok=True)
     bumps.drop(columns=["event_date"]).assign(event_date=bumps["event_date"].dt.strftime("%Y-%m-%d")).to_csv(
         out / "event_bumps.csv", index=False
     )

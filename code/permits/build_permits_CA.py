@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build dynamic_map/output/permits_CA.csv (California only) from permits_unified.csv.
+"""Build output/unified/permits_CA.csv (California only) from permits_unified.csv.
 
-Output schema (12 columns):
+Base columns (12), enriched to the canonical 34-column table:
     region, place_name, place_kind, state, county_fips, permit_id, issued_date,
     address, city, longitude, latitude, description
 
@@ -16,7 +16,7 @@ Rules
   -> "" (county rows still carry their county via place_name).
 * coordinates, in priority order:
     1. native coordinates from the source file (kept as-is);
-    2. mapcache/coord_reuse.csv (imported once from a previous prepared export,
+    2. output/map/cache/coord_reuse.csv (imported once from a previous prepared export,
        e.g. ~/Downloads/ca.csv: census/google/nominatim results);
     3. mapcache/google_geocoded.csv (filled by geocode_google.py);
     4. still empty -> row goes to the geocode queue (mapcache/geocode_queue.csv).
@@ -24,8 +24,8 @@ Rules
   (year-only "YYYY" sorts at the start of its year; undated rows last).
 
 Run `python build_permits_CA.py` after `parse_original_files.py`, and again after
-`geocode_google.py` fills its cache.  The first successful run renames any legacy
-data/permits_CA.csv to data/permits_CA_legacy.csv.
+`geocode_google.py` fills its cache. Features and 2020 tract fields are rebuilt
+before the complete permits_CA.csv is atomically published.
 """
 import argparse
 import csv
@@ -35,13 +35,16 @@ import sys
 
 import pandas as pd
 
-CODE = os.path.dirname(os.path.abspath(__file__))   # dynamic_map/code
-PIPE = os.path.dirname(CODE)                        # dynamic_map
-OUTD = f"{PIPE}/output"                             # all pipeline artifacts live here
-CACHE = f"{OUTD}/mapcache"
-UNIFIED = f"{OUTD}/permits_unified.csv"
-OUT = f"{OUTD}/permits_CA.csv"
-LEGACY = f"{OUTD}/permits_CA_legacy.csv"
+from permit_common import (geocode_query, load_kv, norm_addr, reuse_lookup,
+                           write_csv_atomic)  # shared with the TX pipeline
+
+CODE = os.path.dirname(os.path.abspath(__file__))
+PIPE = os.path.dirname(CODE)
+REPO = os.path.dirname(PIPE)                        # project root
+UNIFIED_DIR = f"{REPO}/output/unified"
+CACHE = f"{REPO}/output/map/cache"
+UNIFIED = f"{UNIFIED_DIR}/permits_unified.csv"
+OUT = f"{UNIFIED_DIR}/permits_CA.csv"
 REUSE = f"{CACHE}/coord_reuse.csv"
 GOOGLE = f"{CACHE}/google_geocoded.csv"
 QUEUE = f"{CACHE}/geocode_queue.csv"
@@ -109,10 +112,6 @@ JUNK_ADDR = re.compile(r"^\s*0\s+(no address|u |vac|vic\b)|\bno address street\b
                        r"\bno street\b|^\s*1\s+unknown\b|^unknown\b|^n/a\b|^see\b|^tbd\b", re.I)
 
 
-def norm_addr(s):
-    return re.sub(r"\s+", " ", str(s).upper()).strip(" ,")
-
-
 def city_from_address(addr):
     """city from an address tail: '... , KENTFIELD, CA' / 'Rd Garberville, CA'."""
     m = CITY_IN_COMMA.search(addr)
@@ -132,14 +131,8 @@ def city_from_address(addr):
     return " ".join(city) if city else ""
 
 
-def geocode_query(addr, city, place_name):
-    """full query string for the Google geocoder (disambiguated to its county/city)."""
-    q = addr.strip(" ,")
-    if city and city.upper() not in q.upper():
-        q += f", {city}"
-    if not HAS_STATE_TAIL.search(q):
-        q += f", {place_name}, CA"
-    return q
+# geocode_query / norm_addr / load_kv / reuse_lookup / write_csv_atomic:
+# imported from permit_common (state parameter defaults to CA here).
 
 
 # ---------------------------------------------------------------- reuse cache
@@ -172,29 +165,6 @@ def ensure_reuse_cache():
         for k, (lon, lat) in rows.items():
             w.writerow([k, lon, lat])
     print(f"coord_reuse: imported {len(src)} geocoded rows -> {len(rows)} keys")
-
-
-def load_kv(path, value_cols=2):
-    out = {}
-    if os.path.exists(path):
-        with open(path) as f:
-            for row in csv.reader(f):
-                if len(row) > value_cols and row[0] != "key":
-                    out[row[0]] = tuple(row[1:value_cols + 1])
-    return out
-
-
-def reuse_lookup(reuse, region, pid, addr_n):
-    regs = [region] + REGION_ALIASES.get(region, [])
-    for reg in regs:
-        if pid and f"P:{reg}:{pid.upper()}" in reuse:
-            return reuse[f"P:{reg}:{pid.upper()}"]
-    for reg in regs:
-        if addr_n and f"A:{reg}:{addr_n}" in reuse:
-            return reuse[f"A:{reg}:{addr_n}"]
-    if addr_n and any(c.isdigit() for c in addr_n) and f"G:{addr_n}" in reuse:
-        return reuse[f"G:{addr_n}"]
-    return None
 
 
 # ---------------------------------------------------------------- build
@@ -267,15 +237,12 @@ def main():
         kind="mergesort").drop(columns=["_nosort", "addr_n", "q", "q_n"])
     ca = ca[FIELDS]
 
-    # one-time legacy backup
-    if os.path.exists(OUT):
-        with open(OUT) as f:
-            if "source_file" in f.readline():  # old schema
-                dest = LEGACY if not os.path.exists(LEGACY) else LEGACY + ".1"
-                os.rename(OUT, dest)
-                print(f"backed up old permits_CA.csv -> {os.path.basename(dest)}")
+    from extract_features import enrich_features
+    from tract2020_analysis import enrich_permits
 
-    ca.to_csv(OUT, index=False)
+    ca = enrich_features(ca)
+    ca, _, _, _ = enrich_permits(ca)
+    write_csv_atomic(ca, OUT)
 
     # geocode queue for geocode_google.py
     os.makedirs(CACHE, exist_ok=True)

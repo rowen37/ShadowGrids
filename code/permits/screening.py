@@ -1,6 +1,6 @@
 """Household (single-family) backup-generator screen.
 
-Single source of truth for the dynamic_map pipeline. Historically copied from the
+Single source of truth for the permit pipeline. Historically copied from the
 old distribution_maps.py filter; this copy now IS the definition."""
 import re
 

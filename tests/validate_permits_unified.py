@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Validate dynamic_map/output/permits_unified.csv: schema, region/fips consistency, date sanity,
-comparison against the legacy permits_*.csv counts."""
+"""Validate output/unified/permits_unified.csv: schema, region/fips consistency, date sanity,
+comparison against the legacy permits_*.csv counts (data/legacy/)."""
 import os
 import re
 
@@ -9,7 +9,7 @@ import pandas as pd
 FIELDS = ["region", "county_fips", "permit_id", "issued_date", "address", "city",
           "longitude", "latitude", "description"]
 
-df = pd.read_csv("dynamic_map/output/permits_unified.csv", dtype=str).fillna("")
+df = pd.read_csv("output/unified/permits_unified.csv", dtype=str).fillna("")
 print("=== SCHEMA ===")
 print("columns ok:", list(df.columns) == FIELDS, "|", list(df.columns))
 print("rows:", len(df))
@@ -47,8 +47,8 @@ print("with lon/lat:", lon.notna().sum())
 print("lon range:", lon.min(), "..", lon.max())
 print("lat range:", lat.min(), "..", lat.max())
 
-print("\n=== vs LEGACY permits_*.csv ===")
-LEGACY = [f"data/permits_{s}.csv" for s in ("PA", "FL", "TX", "louisiana")]
+print("\n=== vs LEGACY permits_*.csv (data/legacy) ===")
+LEGACY = [f"data/legacy/permits_{s}.csv" for s in ("PA", "FL", "TX", "louisiana")]
 old = pd.concat([pd.read_csv(f, dtype=str).fillna("") for f in LEGACY if os.path.exists(f)],
                 ignore_index=True)
 oc = old.groupby("region").size()

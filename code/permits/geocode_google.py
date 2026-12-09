@@ -22,9 +22,9 @@ import time
 
 import requests
 
-CODE = os.path.dirname(os.path.abspath(__file__))   # dynamic_map/code
-PIPE = os.path.dirname(CODE)                        # dynamic_map
-CACHE = f"{PIPE}/output/mapcache"
+CODE = os.path.dirname(os.path.abspath(__file__))
+PIPE = os.path.dirname(CODE)
+CACHE = f"{os.path.dirname(PIPE)}/output/map/cache"
 QUEUE = f"{CACHE}/geocode_queue.csv"
 GOOGLE = f"{CACHE}/google_geocoded.csv"
 API = "https://maps.googleapis.com/maps/api/geocode/json"

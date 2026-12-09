@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """A1+A3: PSPS event study + seasonality on the county-month panel (PPML).
 
-Inputs : dynamic_map/output/permits_CA_features.csv  (permits, dated rows)
-         data/eaglei_county_daily.csv               (daily customers_out; used only
+Inputs : output/unified/permits_CA.csv  (permits, dated rows)
+         data/processed/eaglei_county_daily.csv     (daily customers_out; used only
                                                        to document that a continuous
                                                        dose spec is uninformative -
                                                        eaglei has NO rows for most
                                                        treated counties in Oct 2019)
-Outputs: dynamic_map/output/analysis/
-    panel.csv, season_shares.csv
-    a1_event_study.png       event-study coefficients (+-24 and long-pre) + A3 shares
-    a1a3_results.csv         all coefficients + window-average tests
-    a1a3_log.txt             full run log
+Outputs: output/analysis/CA/
+    tables/panel.csv, tables/a1_results.csv
+    figures/a1_event_study.png, figures/a1_monthly_series.png
+    a1_log.txt
 
 A1 (event study, PPML, county+month FE, county-clustered SE):
     permits ~ sum_k [ 1[event_k = k] x treated ]  | county_fe + yearmonth_fe
@@ -42,9 +41,11 @@ import pyfixest as pf
 CODE = os.path.dirname(os.path.abspath(__file__))
 PIPE = os.path.dirname(CODE)
 REPO = os.path.dirname(PIPE)
-OUTD = f"{PIPE}/output"
-ANALYSIS = f"{OUTD}/analysis"
-SRC = f"{OUTD}/permits_CA_features.csv"
+OUTD = f"{REPO}/output"
+ANALYSIS = f"{OUTD}/analysis/CA"
+TABLES = f"{ANALYSIS}/tables"
+FIGURES = f"{ANALYSIS}/figures"
+SRC = f"{OUTD}/unified/permits_CA.csv"
 LOG = []
 
 
@@ -61,7 +62,8 @@ for _f in ("PingFang SC", "Heiti SC", "Arial Unicode MS"):
         break
 plt.rcParams["axes.unicode_minus"] = False
 
-os.makedirs(ANALYSIS, exist_ok=True)
+os.makedirs(TABLES, exist_ok=True)
+os.makedirs(FIGURES, exist_ok=True)
 
 # ---------------------------------------------------------------- 1. panel
 df = pd.read_csv(SRC, dtype=str).fillna("")
@@ -114,13 +116,17 @@ PGE_PSPS_OCT2019 = {
     "06061", "06063", "06089", "06091", "06093", "06095", "06097",
     "06099", "06103", "06105", "06113", "06115",
 }
-# county population (Census 2020 vintage) for per-capita rate normalization
+# U.S. Census Bureau, 2020 Census county population (POP100), by GEOID.
+# https://tigerweb.geo.census.gov/tigerwebmain/Files/acs25/tigerweb_acs25_county_2020_tab20_ca.html
 COUNTY_POP_2020 = {
-    "06001": 1682235, "06009": 45897,  "06019": 999101, "06021": 28580,
-    "06037": 9829603, "06041": 262321, "06045": 87677,  "06051": 13764,
-    "06053": 434061,  "06055": 138019, "06059": 3186989, "06065": 1542858,
-    "06067": 1584224, "06075": 808437, "06077": 779233, "06085": 1936529,
+    "06001": 1_682_353, "06009": 45_292,  "06019": 1_008_654, "06021": 28_917,
+    "06037": 10_014_009, "06041": 262_321, "06045": 91_601, "06051": 13_195,
+    "06053": 439_035, "06055": 138_019, "06059": 3_186_989, "06065": 2_418_185,
+    "06067": 1_585_055, "06075": 873_965, "06077": 779_233, "06085": 1_936_259,
 }
+missing_pop = set(panel.county_fips) - COUNTY_POP_2020.keys()
+if missing_pop:
+    raise ValueError(f"Missing 2020 Census population for county FIPS {sorted(missing_pop)}")
 panel["pop"] = panel.county_fips.map(COUNTY_POP_2020).astype(float)
 panel["treated"] = panel.county_fips.isin(PGE_PSPS_OCT2019).astype(int)
 tr = sorted(panel.loc[panel.treated == 1, "county_fips"].unique())
@@ -129,7 +135,7 @@ log(f"treated (PG&E phase-1 list, in panel): {tr}")
 log(f"control: {ct}")
 
 # eaglei dose - documented, NOT used (measurement gaps disqualify it for this event)
-eg = pd.read_csv(f"{REPO}/data/eaglei_county_daily.csv", dtype={"fips": str}).fillna("")
+eg = pd.read_csv(f"{REPO}/data/processed/eaglei_county_daily.csv", dtype={"fips": str}).fillna("")
 eg = eg[eg.fips.str.startswith("06")]
 eg["day"] = pd.to_datetime(eg.day)
 eg["co"] = pd.to_numeric(eg.customers_out, errors="coerce").fillna(0)
@@ -317,44 +323,36 @@ log(f"\nNov+Dec+Jan share: pre mean={pre_ndj.mean():.4f} (n={len(pre_ndj)} count
 fig = plt.figure(figsize=(13.5, 8.4))
 # ---- separate figure 2: raw monthly counts + per-100k rate (stacked) ----
 fig2, (ax3, ax4) = plt.subplots(2, 1, figsize=(13.5, 8.2), sharex=True)
-ms = panel.groupby(["y", "m", "treated"]).permits.sum().reset_index()
+# Each included county contributes its population once, even in zero-permit months.
+if panel.duplicated(["county_fips", "y", "m"]).any():
+    raise ValueError("Expected one row per county and month")
+monthly = panel.groupby(["y", "m", "treated"], as_index=False).agg(
+    permits=("permits", "sum"), population=("pop", "sum"))
+monthly["rate"] = monthly.permits * 100_000 / monthly.population
+monthly["date"] = monthly.y + (monthly.m - 1) / 12
 for tv, color, lbl in ((1, "#c0392b", "处理组（PG&E phase-1 PSPS 县）"),
                        (0, "#2a7ab0", "对照组")):
-    q = ms[ms.treated == tv].copy()
-    q["date"] = q.y + (q.m - 1) / 12
-    ax3.plot(q.date, q.permits, lw=0.9 if tv else 0.9,
-             color=color, label=lbl, alpha=0.9)
-    # 12-month centered rolling mean for readability
-    q = q.sort_values("date")
+    q = monthly[monthly.treated == tv].sort_values("date")
+    ax3.plot(q.date, q.permits, lw=0.9, color=color, label=lbl, alpha=0.9)
     ax3.plot(q.date, q.permits.rolling(12, center=True, min_periods=6).mean(),
              lw=2.2, color=color)
+    ax4.plot(q.date, q.rate, lw=0.8, color=color, alpha=0.45)
+    ax4.plot(q.date, q.rate.rolling(12, center=True, min_periods=6).mean(),
+             lw=2.2, color=color, label=lbl)
 ax3.axvline(2019 + 9 / 12, color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
 ax3.axvline(2017 + 9 / 12, color="#c0392b", lw=1.0, ls=":", label="2017m10 北湾大火")
-ax3.set_title("月度签发总量（原始 + 12 月滚动均值）：处理组 vs 对照组", fontsize=11)
-ax3.set_ylabel("当月签发数"); ax3.set_xlabel("年")
+ax3.set_title("当月样本许可记录数", fontsize=11)
+ax3.set_ylabel("许可记录数")
 ax3.set_ylim(0, None)
 ax3.margins(y=0.12)
 ax3.legend(fontsize=9, loc="upper left")
 
-# per-100k-residents monthly rate - the two groups differ 40x in population
-# (562k vs 22.8M), so raw counts leave the treated line flat at the bottom;
-# the rate panel puts both on a comparable scale
-rs = panel.groupby(["y", "m", "treated"]).agg(
-    permits=("permits", "sum"), pop=("pop", "max")).reset_index()
-rs["date"] = rs.y + (rs.m - 1) / 12
-for tv, color, lbl in ((1, "#c0392b", "处理组（PG&E phase-1 PSPS 县）"),
-                       (0, "#2a7ab0", "对照组")):
-    q = rs[rs.treated == tv].sort_values("date").copy()
-    q["rate"] = q.permits / q["pop"] * 1e5          # permits per 100k residents / month
-    ax4.plot(q.date, q.rate, lw=0.8, color=color, alpha=0.45)
-    ax4.plot(q.date, q.rate.rolling(12, center=True, min_periods=6).mean(),
-             lw=2.2, color=color, label=lbl)
 ax4.axvline(2019 + 9 / 12, color="#e07b2a", lw=1.1, ls="--", label="2019m10 PSPS")
 ax4.axvline(2017 + 9 / 12, color="#c0392b", lw=1.0, ls=":", label="2017m10 北湾大火")
-ax4.set_title("每 10 万居民月均签发率（原始 + 12 月滚动均值）——两组规模标准化后可直接比较",
-              fontsize=11)
-ax4.set_ylabel("签发数 / 10万居民 / 月"); ax4.set_xlabel("年")
+ax4.set_title("每 10 万名样本县居民的月度许可记录数", fontsize=11)
+ax4.set_ylabel("许可记录数 / 10 万人"); ax4.set_xlabel("年")
 ax4.margins(y=0.12)
+ax4.set_ylim(bottom=0)
 ax4.legend(fontsize=9, loc="upper left")
 
 # panel 1: staircase, baseline = pre-2017-fire era average
@@ -402,20 +400,22 @@ ax2.legend(fontsize=9)
 
 fig.suptitle("A1 事件研究（PPML，县聚类 SE）", fontsize=13)
 fig.tight_layout()
-fig.savefig(f"{ANALYSIS}/a1_event_study.png", dpi=160)
+fig.savefig(f"{FIGURES}/a1_event_study.png", dpi=160)
 
-fig2.suptitle("月度签发动态：处理组 vs 对照组", fontsize=13)
-fig2.tight_layout()
-fig2.savefig(f"{ANALYSIS}/a1_monthly_series.png", dpi=160)
+fig2.suptitle("加州样本辖区的备用发电机许可记录", fontsize=13)
+fig2.text(0.5, 0.025, "细线为当月值，粗线为 12 个月居中移动均值。分母为当月组内各县的 2020 年普查人口之和。\n"
+          "部分县只收录部分辖区的许可记录。", ha="center", va="bottom", fontsize=9)
+fig2.tight_layout(rect=(0, 0.08, 1, 1))
+fig2.savefig(f"{FIGURES}/a1_monthly_series.png", dpi=160)
 
 # ---------------------------------------------------------------- 6. outputs
 res = pd.DataFrame(res_rows)
-res.to_csv(f"{ANALYSIS}/a1_results.csv", index=False)
-panel.to_csv(f"{ANALYSIS}/panel.csv", index=False)
+res.to_csv(f"{TABLES}/a1_results.csv", index=False)
+panel.to_csv(f"{TABLES}/panel.csv", index=False)
 with open(f"{ANALYSIS}/a1_log.txt", "w") as f:
     f.write("\n".join(LOG))
-log(f"\nwrote: {ANALYSIS}/a1_event_study.png, a1_monthly_series.png, "
-    f"a1_results.csv, panel.csv, a1_log.txt")
+log(f"\nwrote: {FIGURES}/a1_event_study.png, a1_monthly_series.png, "
+    f"{TABLES}/a1_results.csv, {TABLES}/panel.csv, {ANALYSIS}/a1_log.txt")
 
 b_post = [r for r in res_rows if r["term"] == "boot_avg_k[0,24]"][0]
 log(f"\nHEADLINE (post-PSPS vs pre-fire era, pairs-cluster bootstrap): "

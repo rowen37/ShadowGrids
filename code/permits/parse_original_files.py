@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Parse every permit source dropped into <repo>/data/original_files/ into one unified table.
+"""Parse every permit source dropped into <repo>/data/raw/permits/ into one unified table.
 
-Output (dynamic_map/output/permits_unified.csv), household backup generators only:
+Output (output/unified/permits_unified.csv), household backup generators only:
     region, county_fips, permit_id, issued_date, address, city, longitude, latitude, description
 
 Design notes
 ------------
 * The source folder is continuously updated: each file is parsed once and its rows are
-  cached under dynamic_map/output/parser_cache/; re-runs only parse files that are new
+  cached under output/cache/parser/; re-runs only parse files that are new
   or changed (size/mtime), then rebuild the unified output from cache.  Bump
   PARSER_VERSION to force a full re-parse after changing parsing logic.
 * Tabular sources (csv/xlsx/xls/html-table/json) go through a fuzzy header matcher
@@ -42,8 +42,8 @@ import re
 import sys
 import time
 
-CODE = os.path.dirname(os.path.abspath(__file__))   # dynamic_map/code
-PIPE = os.path.dirname(CODE)                        # dynamic_map
+CODE = os.path.dirname(os.path.abspath(__file__))
+PIPE = os.path.dirname(CODE)
 REPO = os.path.dirname(PIPE)                        # project root (ShadowGrid)
 sys.path.insert(0, CODE)
 
@@ -55,14 +55,15 @@ import xlrd
 
 from screening import household_ok  # household screen, single source of truth
 
-OF = f"{REPO}/data/original_files"                  # continuously-updated drop folder (input)
-OUTD = f"{PIPE}/output"
-CACHE = f"{OUTD}/parser_cache"
+OF = f"{REPO}/data/raw/permits"                      # drop folder, state subfolders (input)
+OUTD = f"{REPO}/output"
+UNIFIED_DIR = f"{OUTD}/unified"
+CACHE = f"{OUTD}/cache/parser"
 ROWS_DIR = f"{CACHE}/rows"
 MANIFEST = f"{CACHE}/manifest.json"
-OUT = f"{OUTD}/permits_unified.csv"
-OUT_UNMAPPED = f"{OUTD}/permits_unmapped.csv"
-PARSER_VERSION = 4
+OUT = f"{UNIFIED_DIR}/permits_unified.csv"
+OUT_UNMAPPED = f"{UNIFIED_DIR}/permits_unmapped.csv"
+PARSER_VERSION = 6
 
 FIELDS = ["region", "county_fips", "permit_id", "issued_date", "address", "city",
           "longitude", "latitude", "description"]
@@ -77,6 +78,9 @@ DESC_MAX = 500
 SRC_PATTERNS = [
     ("los angeles city", "la_city", "06037"),
     ("los angeles county", "la_county", "06037"),
+    ("la electrical", "la_city", "06037"),    # LA city portal exports (electrical)
+    ("la mechanical", "la_city", "06037"),    # LA city portal exports (mechanical)
+    ("sf building", "san_francisco", "06075"),  # SF building permits portal export
     ("elk grove", "elk_grove", "06067"),
     ("garden grove", "garden_grove", "06059"),
     ("orange activity", "orange_county", "06059"),
@@ -85,8 +89,16 @@ SRC_PATTERNS = [
     ("new orleans", "new_orleans", "22071"),
     ("miami", "miami_dade", "12086"),
     ("austin", "austin", "48453"),
+    ("dallas", "dallas", "48113"),
+    ("fortworth", "fort_worth", "48439"),
+    ("fort worth", "fort_worth", "48439"),
+    ("sanantonio", "san_antonio", "48029"),
+    ("san antonio", "san_antonio", "48029"),
+    ("sugarland", "sugar_land", "48157"),
+    ("sugar land", "sugar_land", "48157"),
     ("philadelphia", "philadelphia", "42101"),
     ("washington county", "washington_pa", "42125"),
+    ("lower merion", "lower_merion", "42091"),  # Montgomery PA township (municipality source)
     ("placer", "placer", "06061"),
     ("marin", "marin", "06041"),
     ("el dorado", "el_dorado", "06017"),
@@ -1293,7 +1305,7 @@ def main():
 
     unmapped_files = sorted(r for r, e in manifest.items() if not e.get("region"))
     if unmapped_files:
-        print("WARNING - files with unmapped region (rows -> data/permits_unmapped.csv; "
+        print("WARNING - files with unmapped region (rows -> output/unified/permits_unmapped.csv; "
               "add to SRC_PATTERNS):")
         for f in unmapped_files:
             print(f"  {f}")

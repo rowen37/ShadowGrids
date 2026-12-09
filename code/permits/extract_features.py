@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
 """P0.5 extract structured features from permit descriptions into extra columns.
 
-Reads dynamic_map/output/permits_CA.csv, appends:
+Appends to a permit table (state-agnostic; any base schema):
     kw_size      - generator power in kW (first size mentioned; 50kW+ rows are
                    non-household leftovers, left as-is for transparency)
     fuel         - natural_gas | propane | diesel | solar_hybrid | "" (unknown)
     brand        - GENERAC | KOHLER | BRIGGS&STRATTON | ... | ""
     install_type - standby (whole-home) | portable_interlock | ""
-Writes output/permits_CA_features.csv and prints extraction rates per feature.
+The extraction depends only on the description text, so it serves both the CA
+and TX builds: --input/--output default to output/unified/permits_CA.csv (updated in
+place); the TX run passes output/unified/permits_TX.csv.  Other columns and row order
+are preserved, and extraction rates are printed.
 """
+import argparse
 import os
 import re
 
 import pandas as pd
 
+from permit_common import write_csv_atomic
+
 CODE = os.path.dirname(os.path.abspath(__file__))
 PIPE = os.path.dirname(CODE)
-OUTD = f"{PIPE}/output"
-SRC = f"{OUTD}/permits_CA.csv"
-OUT = f"{OUTD}/permits_CA_features.csv"
+REPO = os.path.dirname(PIPE)                        # project root
+DEFAULT = f"{REPO}/output/unified/permits_CA.csv"
 
 KW_RE = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*(?:kw|kilowatt)", re.I)
 # avoid matching amp sizes ("200A") or battery kWh values: require kw not preceded by 'h'
@@ -99,33 +104,49 @@ def extract_install(desc):
     return ""
 
 
-df = pd.read_csv(SRC, dtype=str).fillna("")
-df["kw_size"] = df.description.map(extract_kw)
-df["brand"] = df.description.map(extract_brand)
-df["fuel"] = df.description.map(extract_fuel)
-df["install_type"] = df.description.map(extract_install)
+def enrich_features(frame):
+    df = frame.copy()
+    df["kw_size"] = df.description.map(extract_kw)
+    df["brand"] = df.description.map(extract_brand)
+    df["fuel"] = df.description.map(extract_fuel)
+    df["install_type"] = df.description.map(extract_install)
+    return df
 
-df.to_csv(OUT, index=False)
 
-n = len(df)
-print(f"rows: {n} -> {OUT}")
-print(f"kw_size:      {df.kw_size.notna().sum():6d} ({df.kw_size.notna().mean()*100:4.1f}%)")
-print(f"brand:        {(df.brand != '').sum():6d} ({(df.brand != '').mean()*100:4.1f}%)")
-print(f"fuel:         {(df.fuel != '').sum():6d} ({(df.fuel != '').mean()*100:4.1f}%)")
-print(f"install_type: {(df.install_type != '').sum():6d} ({(df.install_type != '').mean()*100:4.1f}%)")
-print()
-print("brand counts:"); print(df[df.brand != ""].brand.value_counts().to_string())
-print()
-print("fuel counts:"); print(df[df.fuel != ""].fuel.value_counts().to_string())
-print()
-print("install counts:"); print(df[df.install_type != ""].install_type.value_counts().to_string())
-print()
-print("kw distribution:")
-print(df.kw_size.describe().to_string())
-print()
-print("sanity - kw vs install_type medians:")
-print(df.groupby("install_type").kw_size.median().to_string())
-print()
-print("sample extracted rows:")
-cols = ["place_name", "permit_id", "kw_size", "brand", "fuel", "install_type"]
-print(df[df.kw_size.notna()][cols].head(8).to_string(index=False))
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--input", default=DEFAULT, help="permit table to enrich "
+                   f"(default: {DEFAULT})")
+    ap.add_argument("--output", default=None, help="write path (default: same as --input)")
+    args = ap.parse_args()
+    out = args.output or args.input
+
+    df = enrich_features(pd.read_csv(args.input, dtype=str).fillna(""))
+    write_csv_atomic(df, out)
+
+    n = len(df)
+    print(f"rows: {n} -> {out}")
+    print(f"kw_size:      {df.kw_size.notna().sum():6d} ({df.kw_size.notna().mean()*100:4.1f}%)")
+    print(f"brand:        {(df.brand != '').sum():6d} ({(df.brand != '').mean()*100:4.1f}%)")
+    print(f"fuel:         {(df.fuel != '').sum():6d} ({(df.fuel != '').mean()*100:4.1f}%)")
+    print(f"install_type: {(df.install_type != '').sum():6d} ({(df.install_type != '').mean()*100:4.1f}%)")
+    print()
+    print("brand counts:"); print(df[df.brand != ""].brand.value_counts().to_string())
+    print()
+    print("fuel counts:"); print(df[df.fuel != ""].fuel.value_counts().to_string())
+    print()
+    print("install counts:"); print(df[df.install_type != ""].install_type.value_counts().to_string())
+    print()
+    print("kw distribution:")
+    print(df.kw_size.describe().to_string())
+    print()
+    print("sanity - kw vs install_type medians:")
+    print(df.groupby("install_type").kw_size.median().to_string())
+    print()
+    print("sample extracted rows:")
+    cols = ["place_name", "permit_id", "kw_size", "brand", "fuel", "install_type"]
+    print(df[df.kw_size.notna()][cols].head(8).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

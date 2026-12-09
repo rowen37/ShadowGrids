@@ -3,18 +3,15 @@ __pycache__/
 *.pyc
 .venv*/
 .vscode/
-outputs_correlation/
+.Rhistory
 
-# dynamic_map pipeline artifacts (generated tables/caches; index.html is source, keep it)
-dynamic_map/output/*
-!dynamic_map/output/web/
-dynamic_map/output/web/*
-!dynamic_map/output/web/index.html
+# raw downloads & caches (re-fetchable via code/fetch/*)
+data/raw/
+# NTL-era legacy state tables kept locally
+data/legacy/
 
-
-# raw permit source files (large, continuously updated - kept local only)
-data/original_files/
-
-# legacy state permit tables (superseded by dynamic_map pipeline; kept local)
-data/permits_*.csv
-data/TABLE.csv
+# pipeline outputs are regenerable; only the map web demo sources stay tracked
+output/*
+!output/map/
+output/map/*
+!output/map/web/
