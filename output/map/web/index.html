@@ -1,57 +1,57 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>加州家庭备用发电机许可证 · 时间演化</title>
+<title>California Backup-Generator Permits</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; }
-  body { font: 14px/1.45 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         display: flex; flex-direction: column; background: #f5f6f8; color: #1c2733; }
-  header { display: flex; align-items: baseline; gap: 14px; padding: 10px 16px 8px;
-           background: #10263a; color: #fff; }
+  body { font: 14px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+         display: flex; flex-direction: column; background: #fff; color: #222; }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 12px 18px 10px; }
   header h1 { font-size: 17px; font-weight: 600; }
-  header .sub { font-size: 12px; opacity: .75; }
+  header .sub { font-size: 12px; color: #8a8f98; }
   main { flex: 1; display: flex; min-height: 0; }
-  #map { flex: 1; background: #dfe6ec; }
-  aside { width: 300px; padding: 12px 14px; background: #fff; border-left: 1px solid #d9dee5;
-          overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  #bigyear { font-size: 40px; font-weight: 700; color: #10263a; line-height: 1; }
-  .stats { display: flex; gap: 16px; }
-  .stats b { display: block; font-size: 20px; color: #e07b2a; }
-  .stats span { font-size: 12px; color: #5b6b7c; }
+  #map { flex: 1; background: #eef1f4; }
+  aside { width: 275px; padding: 12px 16px; border-left: 1px solid #e8ebef;
+          overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  #bigyear { font-size: 38px; font-weight: 700; color: #1c2733; line-height: 1; }
+  .stats { display: flex; gap: 18px; }
+  .stats b { display: block; font-size: 19px; color: #e07b2a; }
+  .stats span { font-size: 11.5px; color: #8a8f98; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  button, select { font: inherit; padding: 5px 10px; border: 1px solid #c4ccd6;
-                    border-radius: 6px; background: #fff; cursor: pointer; }
-  button:hover { background: #eef2f6; }
-  button.primary { background: #e07b2a; border-color: #e07b2a; color: #fff; min-width: 64px; }
+  button, select { font: inherit; padding: 4px 10px; border: 1px solid #d4d9df;
+                   border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { background: #f3f5f7; }
+  button.primary { background: #1c2733; border-color: #1c2733; color: #fff; min-width: 62px; }
+  select { max-width: 100%; }
   label.mode { display: flex; gap: 4px; }
   label.mode input { display: none; }
-  label.mode span { padding: 4px 9px; border: 1px solid #c4ccd6; border-radius: 6px;
-                    cursor: pointer; font-size: 13px; }
-  label.mode input:checked + span { background: #10263a; color: #fff; border-color: #10263a; }
-  #toplist { display: flex; flex-direction: column; gap: 3px; }
+  label.mode span { padding: 4px 9px; border: 1px solid #d4d9df; border-radius: 6px;
+                    cursor: pointer; font-size: 12.5px; color: #5b6b7c; }
+  label.mode input:checked + span { background: #1c2733; color: #fff; border-color: #1c2733; }
+  #toplist { display: flex; flex-direction: column; gap: 2px; }
   #toplist .pl { display: flex; align-items: center; gap: 6px; font-size: 12.5px;
                  padding: 3px 4px; border-radius: 5px; cursor: pointer; }
-  #toplist .pl:hover { background: #eef2f6; }
+  #toplist .pl:hover { background: #f3f5f7; }
   #toplist .pl .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #toplist .pl .bar { height: 8px; border-radius: 4px; background: #9fb6cd; }
-  #toplist .pl .n { color: #5b6b7c; min-width: 34px; text-align: right; }
-  .legend { font-size: 12px; color: #3c4a59; display: flex; flex-direction: column; gap: 3px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
-  .note { font-size: 11.5px; color: #7b8794; line-height: 1.5; }
-  footer { background: #fff; border-top: 1px solid #d9dee5; padding: 6px 14px 9px; }
+  #toplist .pl .bar { height: 7px; border-radius: 4px; background: #9fb6cd; }
+  #toplist .pl .n { color: #8a8f98; min-width: 32px; text-align: right; }
+  .legend { font-size: 12px; color: #5b6b7c; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+  .note { font-size: 11.5px; color: #9aa1ab; line-height: 1.5; }
+  footer { background: #fff; border-top: 1px solid #e8ebef; padding: 6px 14px 8px; }
   #chart { width: 100%; height: 76px; display: block; cursor: pointer; }
   #slider { width: 100%; margin-top: 2px; }
   #slider::-webkit-slider-thumb { background: #e07b2a; }
-  .sec { font-size: 11px; color: #7b8794; text-transform: uppercase; letter-spacing: .06em; }
+  .sec { font-size: 11px; color: #9aa1ab; text-transform: uppercase; letter-spacing: .06em; }
 </style>
 </head>
 <body>
 <header>
-  <h1>加州家庭备用发电机许可证 · 时间演化</h1>
+  <h1>California Backup-Generator Permits</h1>
   <span class="sub" id="subtitle"></span>
 </header>
 <main>
@@ -60,35 +60,31 @@
     <div>
       <div id="bigyear">—</div>
       <div class="stats">
-        <div><b id="st-cum">0</b><span>累计签发</span></div>
-        <div><b id="st-new">0</b><span>当年新增</span></div>
+        <div><b id="st-cum">0</b><span>Total to date</span></div>
+        <div><b id="st-new">0</b><span>New this year</span></div>
       </div>
     </div>
     <div class="row">
-      <button id="prev">◀ 上一年</button>
-      <button id="play" class="primary">▶ 播放</button>
-      <button id="next">下一年 ▶</button>
-      <button id="reset">↺ 重置</button>
-      <select id="speed" title="播放速度">
-        <option value="1300">慢</option>
-        <option value="750" selected>中</option>
-        <option value="380">快</option>
-      </select>
+      <button id="prev">◀</button>
+      <button id="play" class="primary">▶ Play</button>
+      <button id="next">▶</button>
+      <button id="reset">↺</button>
     </div>
     <div class="row">
-      <span class="sec">显示</span>
-      <label class="mode"><input type="radio" name="mode" value="cum" checked><span>累计至今</span></label>
-      <label class="mode"><input type="radio" name="mode" value="year"><span>仅当年新增</span></label>
+      <span class="sec">Show</span>
+      <label class="mode"><input type="radio" name="mode" value="cum" checked><span>Cumulative</span></label>
+      <label class="mode"><input type="radio" name="mode" value="year"><span>New this year</span></label>
     </div>
     <div class="row">
-      <span class="sec">地区</span>
+      <span class="sec">Place</span>
       <select id="place"></select>
     </div>
-    <div class="sec" id="topl-title">当年新增最多</div>
+    <div class="sec" id="topl-title">Top places</div>
     <div id="toplist"></div>
     <div class="legend">
-      <div><span class="dot" style="background:#e07b2a"></span>城市 <span class="dot" style="background:#2a7ab0;margin-left:12px"></span>县</div>
-      <div>亮色大点 = 当年新增；暗色小点 = 历史累计</div>
+      <span class="dot" style="background:#e07b2a"></span>City
+      <span class="dot" style="background:#2a7ab0;margin-left:10px"></span>County
+      · bright = new this year, dim = earlier
     </div>
     <div class="note" id="note"></div>
   </aside>
@@ -105,11 +101,12 @@ const M = DATA.meta;
 let selYear = M.yearMin, placeIdx = -1, mode = 'cum', playing = false, timer = null;
 
 document.getElementById('subtitle').textContent =
-  `${M.yearMin}–${M.yearMax} · ${M.nPlaces} 个城市/县 · 数据生成于 ${M.generated}`;
+  `${M.yearMin}–${M.yearMax} · ${M.nPlaces} cities and counties · built ${M.generated}`;
 document.getElementById('note').textContent =
-  `共 ${M.totalRows} 条许可记录：时间轴含 ${M.datedRows} 条有日期记录（其中 ` +
-  `${M.noCoordRows} 条无坐标仅计入统计，不显示为地图点；另有 ${M.undatedRows} 条无日期记录未纳入）。` +
-  `地图仅绘制有坐标的 ${M.mappedRows} 条。`;
+  `${M.totalRows.toLocaleString()} permit records in total; the timeline uses the ` +
+  `${M.datedRows.toLocaleString()} dated records (${M.noCoordRows.toLocaleString()} without coordinates are ` +
+  `counted but not mapped; ${M.undatedRows.toLocaleString()} undated records are excluded). ` +
+  `The map shows the ${M.mappedRows.toLocaleString()} records with coordinates.`;
 
 const map = L.map('map', {preferCanvas: true, zoomControl: true}).setView([36.9, -119.3], 6);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -169,8 +166,8 @@ function update() {
   document.getElementById('bigyear').textContent = selYear;
   document.getElementById('st-cum').textContent = cum.toLocaleString();
   document.getElementById('st-new').textContent = yearCount(selYear).toLocaleString();
-  document.getElementById('st-cum').style.color = mode === 'cum' ? '#e07b2a' : '#8794a3';
-  document.getElementById('st-new').style.color = mode === 'year' ? '#e07b2a' : '#8794a3';
+  document.getElementById('st-cum').style.color = mode === 'cum' ? '#e07b2a' : '#8a8f98';
+  document.getElementById('st-new').style.color = mode === 'year' ? '#e07b2a' : '#8a8f98';
   document.getElementById('slider').value = selYear;
   renderChart();
   renderTop();
@@ -200,7 +197,7 @@ function renderChart() {
                stroke="#e07b2a" stroke-width="1" opacity="0.65"/>`;
       s += `<circle cx="${xc(si)}" cy="${yv(cumVals[si])}" r="3.4" fill="#e07b2a"/>`;
     }
-    s += `<text x="6" y="13" font-size="10" fill="#7b8794">— 累计签发曲线（截至所选年份）</text>`;
+    s += `<text x="6" y="13" font-size="10" fill="#9aa1ab">— cumulative through selected year</text>`;
     // invisible click targets (one per year)
     years.forEach((y, i) => {
       s += `<rect x="${i * bw}" y="0" width="${bw}" height="${H - bot}" fill="transparent" data-y="${y}"/>`;
@@ -214,11 +211,11 @@ function renderChart() {
       s += `<rect x="${x + 1}" y="${H - bot - h}" width="${Math.max(bw - 2.5, 1.5)}" height="${h}"
              rx="1.5" fill="${y === selYear ? '#e07b2a' : '#9fb6cd'}" data-y="${y}"></rect>`;
     });
-    s += `<text x="6" y="13" font-size="10" fill="#7b8794">— 每年新增数量</text>`;
+    s += `<text x="6" y="13" font-size="10" fill="#9aa1ab">— new records per year</text>`;
   }
   years.forEach((y, i) => {
     if (y % 5 === 0 || y === M.yearMax)
-      s += `<text x="${xc(i)}" y="${H - 3}" font-size="9" fill="#7b8794"
+      s += `<text x="${xc(i)}" y="${H - 3}" font-size="9" fill="#9aa1ab"
              text-anchor="middle">${y}</text>`;
   });
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -229,7 +226,7 @@ function renderChart() {
 
 function renderTop() {
   document.getElementById('topl-title').textContent =
-    mode === 'year' ? '当年新增最多' : `累计至 ${selYear} 最多`;
+    mode === 'year' ? `Most new in ${selYear}` : `Most through ${selYear}`;
   const agg = DATA.places.map((pl, p) => {
     let n = 0;
     if (mode === 'year') n = placeCount(selYear, p);
@@ -243,7 +240,7 @@ function renderTop() {
        <span class="nm">${o.name}</span>
        <span class="bar" style="width:${Math.max(o.n / mx * 60, 2)}px"></span>
        <span class="n">${o.n}</span>
-     </div>`).join('') || '<div class="note">该年无新增记录</div>';
+     </div>`).join('') || '<div class="note">No records this year</div>';
   document.querySelectorAll('#toplist .pl').forEach(el =>
     el.onclick = () => { document.getElementById('place').value = el.dataset.p; pickPlace(+el.dataset.p); });
 }
@@ -260,9 +257,9 @@ function pickPlace(p) {
 
 // -- controls
 document.getElementById('place').innerHTML =
-  '<option value="-1">全部地区</option>' +
+  '<option value="-1">All places</option>' +
   DATA.places.map((pl, i) =>
-    `<option value="${i}">${pl.name}（${pl.kind === 'city' ? '城市' : '县'}）</option>`).join('');
+    `<option value="${i}">${pl.name} (${pl.kind === 'city' ? 'city' : 'county'})</option>`).join('');
 document.getElementById('place').onchange = e => pickPlace(+e.target.value);
 document.getElementById('slider').oninput = e => { selYear = +e.target.value; update(); };
 document.getElementById('prev').onclick = () => { if (selYear > M.yearMin) { selYear--; update(); } };
@@ -270,20 +267,19 @@ document.getElementById('next').onclick = () => { if (selYear < M.yearMax) { sel
 document.getElementById('reset').onclick = () => { selYear = M.yearMin; pickPlace(-1); document.getElementById('place').value = -1; };
 document.querySelectorAll('input[name=mode]').forEach(r =>
   r.onchange = () => { mode = r.value; update(); });
-document.getElementById('speed').onchange = () => { if (playing) { stopPlay(); startPlay(); } };
 
 function startPlay() {
   if (selYear >= M.yearMax) { selYear = M.yearMin; }
   timer = setInterval(() => {
     if (selYear >= M.yearMax) { stopPlay(); return; }
     selYear++; update();
-  }, +document.getElementById('speed').value);
+  }, 750);
   playing = true;
-  document.getElementById('play').textContent = '⏸ 暂停';
+  document.getElementById('play').textContent = '⏸ Pause';
 }
 function stopPlay() {
   clearInterval(timer); playing = false;
-  document.getElementById('play').textContent = '▶ 播放';
+  document.getElementById('play').textContent = '▶ Play';
 }
 document.getElementById('play').onclick = () => playing ? stopPlay() : startPlay();
 
