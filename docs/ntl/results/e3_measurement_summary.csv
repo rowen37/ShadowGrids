@@ -1,0 +1,21 @@
+event,date,pre_side,grid,n_pre_nights,n_post_nights,r3,anchor_county,anchor_fips,peak_frac,deep_days,n_deep_avail,n_snr_pix,r4,e3,note,share_z_gt_1p645,f95,placebo_seed
+Florence_MyrtleBeach,2018-09-15,pre,,27,42,True,Horry,45051,0.326,4,0,1791,True,FAIL,no deep night with imagery,,,
+Florence_Wilmington,2018-09-14,pre,,35,42,True,Brunswick,37019,1.402,11,6,1648,True,OK,,0.0316,1.3743,1001.0
+IceStorm_OKC,2020-10-27,pre,,40,53,True,Grady,40051,0.878,8,4,4567,True,OK,,0.099,1.4712,1002.0
+Irma_Savannah,2017-09-11,pre,,30,57,True,Chatham,13051,0.648,6,4,1838,True,OK,,0.0359,1.5426,1003.0
+Isaias_Newark,2020-08-04,pre,,31,40,True,Morris,34027,0.706,7,3,5778,True,OK,,0.035,1.4572,1004.0
+Isaias_Westchester,2020-08-04,pre,,32,43,True,Rockland,36087,0.584,7,2,2736,True,OK,,0.0471,1.5072,1005.0
+Matthew_Fayetteville,2016-10-08,pre,,34,45,True,Robeson,37155,1.019,10,6,2289,True,OK,,0.0433,1.4351,1006.0
+Severe_Detroit,2019-07-20,pre,,31,44,True,Wayne,26163,0.228,4,2,4901,True,OK,,0.0167,1.6278,1007.0
+Uri_Houston,2021-02-15,pre,,27,37,True,Fort Bend,48157,0.635,3,1,5904,True,OK,,0.1106,1.7567,1008.0
+Zeta_Atlanta,2020-10-29,pre,,31,48,True,DeKalb,13089,0.491,5,2,5999,True,OK,,0.0738,1.5887,1009.0
+Zeta_Birmingham,2020-10-29,pre,,31,47,True,Shelby,01117,0.707,5,2,3722,True,OK,,0.1424,1.5614,1010.0
+Ian_CharlotteHarbor,2022-09-28,pre90,common grid 39x55 of pre90 123x90 / post 55x50,38,53,True,Charlotte,12015,1.485,11,7,731,True,OK,,0.0233,1.3132,1011.0
+Ian_FortMyers,2022-09-28,pre90,common grid 57x67 of pre90 101x90 / post 67x59,36,54,True,Lee,12071,1.466,21,15,2872,True,OK,,0.0369,1.1652,1012.0
+Ida_NewOrleans,2021-08-29,pre,,30,56,True,Plaquemines,22075,1.538,10,5,2436,True,OK,,0.0308,1.362,1013.0
+Irma_Miami,2017-09-10,pre,,37,57,True,Miami-Dade,12086,1.866,4,2,2243,True,OK,,0.0285,1.4672,1014.0
+Laura_LakeCharles,2020-08-27,pre,,32,57,True,Calcasieu,22019,1.341,39,20,1619,True,OK,,0.1229,1.204,1015.0
+Fiona_SanJuan,2022-09-18,pre90,,35,50,True,Mayagüez,72097,7.47,13,6,8834,True,OK,PR denominator caveat,0.038,1.3202,1016.0
+Blackout_SanJuan25,2025-04-06,pre,,36,31,True,Mayagüez,72097,5.734,3,2,8848,True,OK,PR denominator caveat,0.0815,1.6517,1017.0
+Helene_Asheville,2024-09-26,pre,,28,45,True,Henderson,37089,2.656,4,0,1067,True,FAIL,no deep night with imagery,,,
+Milton_Tampa,2024-10-09,pre,,31,58,True,Pinellas,12103,1.073,3,1,8499,True,OK,,0.0185,1.7831,1019.0

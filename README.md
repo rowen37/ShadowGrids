@@ -60,4 +60,6 @@ is the 2022 modeled county customer count shipped with EAGLE-I (DQI file).
 - Amarillo deferred: the old layout (2008–2022) has no electrical permits; the new layout averages
   only ~1 generator record per month.
 
-All NTL-era code/outputs live in `data/legacy/`.
+The nighttime-lights (NTL) floor study — an earlier design that failed its pre-registered
+detection gate — is archived with its results in `docs/ntl/`; legacy NTL-era permit tables live in
+`data/legacy/`.
