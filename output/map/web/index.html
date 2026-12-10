@@ -101,7 +101,7 @@ const M = DATA.meta;
 let selYear = M.yearMin, placeIdx = -1, mode = 'cum', playing = false, timer = null;
 
 document.getElementById('subtitle').textContent =
-  `${M.yearMin}–${M.yearMax} · ${M.nPlaces} cities and counties · built ${M.generated}`;
+  `${M.yearMin}–${M.yearMax} · ${M.nPlaces} cities and counties`;
 document.getElementById('note').textContent =
   `${M.totalRows.toLocaleString()} permit records in total; the timeline uses the ` +
   `${M.datedRows.toLocaleString()} dated records (${M.noCoordRows.toLocaleString()} without coordinates are ` +
